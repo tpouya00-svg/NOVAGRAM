@@ -189,7 +189,6 @@ private fun savePost(
     }
 }
 @Composable
-@Composable
 fun HomePage(posts: List<NovaPost>) {
     LazyColumn(
         Modifier.fillMaxSize(),
