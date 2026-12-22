@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +47,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun NovaHomeScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val posts = remember { mutableStateListOf<NovaPost>() }
+
+    LaunchedEffect(Unit) {
+        posts.addAll(loadSavedPosts(context))
+    }
 
     val titles = listOf("خانه", "جست‌وجو", "افزودن پست", "فعالیت‌ها", "پروفایل")
     val icons = listOf(
@@ -90,9 +97,14 @@ fun NovaHomeScreen() {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (selectedTab) {
-                0 -> HomePage()
+                0 -> HomePage(posts)
                 1 -> SearchPage()
-                2 -> CreatePage()
+                2 -> CreatePage(onPublish = { uri, caption ->
+                    val saved = savePost(context, uri, caption)
+                    if (saved != null) {
+                        posts.add(0, saved)
+                    }
+                })
                 3 -> ActivityPage()
                 4 -> ProfilePage()
             }
@@ -100,16 +112,124 @@ fun NovaHomeScreen() {
     }
 }
 
+
+data class NovaPost(
+    val username: String,
+    val imagePath: String,
+    val caption: String
+)
+
+private fun loadSavedPosts(context: android.content.Context): List<NovaPost> {
+    val result = mutableListOf<NovaPost>()
+    val raw = context.getSharedPreferences("novagram_posts", 0)
+        .getString("posts", "[]") ?: "[]"
+
+    try {
+        val array = org.json.JSONArray(raw)
+        for (i in 0 until array.length()) {
+            val item = array.getJSONObject(i)
+            val path = item.getString("imagePath")
+            if (java.io.File(path).exists()) {
+                result.add(
+                    NovaPost(
+                        item.getString("username"),
+                        path,
+                        item.optString("caption", "")
+                    )
+                )
+            }
+        }
+    } catch (_: Exception) {
+    }
+    return result
+}
+
+private fun savePost(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    caption: String
+): NovaPost? {
+    return try {
+        val directory = java.io.File(context.filesDir, "novagram_posts")
+        if (!directory.exists()) directory.mkdirs()
+
+        val file = java.io.File(
+            directory,
+            "post_${System.currentTimeMillis()}.img"
+        )
+
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            java.io.FileOutputStream(file).use { output ->
+                input.copyTo(output)
+            }
+        } ?: return null
+
+        val post = NovaPost("pouya_creator", file.absolutePath, caption)
+        val allPosts = loadSavedPosts(context).toMutableList()
+        allPosts.add(0, post)
+
+        val array = org.json.JSONArray()
+        allPosts.forEach {
+            array.put(
+                org.json.JSONObject()
+                    .put("username", it.username)
+                    .put("imagePath", it.imagePath)
+                    .put("caption", it.caption)
+            )
+        }
+
+        context.getSharedPreferences("novagram_posts", 0)
+            .edit()
+            .putString("posts", array.toString())
+            .apply()
+
+        post
+    } catch (_: Exception) {
+        null
+    }
+}
 @Composable
-fun HomePage() {
+@Composable
+fun HomePage(posts: List<NovaPost>) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 20.dp)
     ) {
         item { StoriesSection() }
         item { HorizontalDivider(color = Color(0xFFEDEEF3)) }
+        items(posts, key = { it.imagePath }) {
+            UserPostCard(it)
+        }
         items(listOf("novagram_official", "pouya_creator", "daily_world")) {
             PostCard(it)
+        }
+    }
+}
+
+@Composable
+fun UserPostCard(post: NovaPost) {
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).background(Color.White)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(post.username, fontWeight = FontWeight.Bold)
+        }
+
+        AsyncImage(
+            model = java.io.File(post.imagePath),
+            contentDescription = "Post image",
+            modifier = Modifier.fillMaxWidth().height(300.dp),
+            contentScale = ContentScale.Crop
+        )
+
+        if (post.caption.isNotBlank()) {
+            Text(
+                post.caption,
+                Modifier.fillMaxWidth().padding(14.dp)
+            )
         }
     }
 }
@@ -247,7 +367,7 @@ fun SearchPage() {
 }
 
 @Composable
-fun CreatePage() {
+fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
     var selectedImage by remember { mutableStateOf<android.net.Uri?>(null) }
     var caption by remember { mutableStateOf("") }
     var publishMessage by remember { mutableStateOf("") }
@@ -336,7 +456,8 @@ fun CreatePage() {
 
         Button(
             onClick = {
-                publishMessage = "پست آماده است؛ اتصال انتشار به سرور در مرحله بعد انجام می‌شود."
+                selectedImage?.let { onPublish(it, caption) }
+                publishMessage = "Post saved on this device."
             },
             enabled = selectedImage != null,
             modifier = Modifier.fillMaxWidth()
