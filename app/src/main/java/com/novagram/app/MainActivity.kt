@@ -1,8 +1,15 @@
-﻿package com.novagram.app
+package com.novagram.app
+
+import androidx.compose.material3.OutlinedTextField
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -241,23 +248,111 @@ fun SearchPage() {
 
 @Composable
 fun CreatePage() {
+    var selectedImage by remember { mutableStateOf<android.net.Uri?>(null) }
+    var caption by remember { mutableStateOf("") }
+    var publishMessage by remember { mutableStateOf("") }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        selectedImage = uri
+        publishMessage = ""
+    }
+
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        Modifier.fillMaxSize().padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(Icons.Default.AddCircle, null, tint = NovaPurple, modifier = Modifier.size(76.dp))
+        Text(
+            "ساخت پست جدید",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        if (selectedImage != null) {
+            AsyncImage(
+                model = selectedImage,
+                contentDescription = "عکس انتخاب شده",
+                modifier = Modifier.fillMaxWidth().height(260.dp),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(240.dp)
+                    .background(
+                        Color(0xFFECE4FF),
+                        androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        Icons.Default.AddPhotoAlternate,
+                        contentDescription = null,
+                        tint = NovaPurple,
+                        modifier = Modifier.size(60.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("هنوز عکسی انتخاب نکردی")
+                }
+            }
+        }
+
         Spacer(Modifier.height(18.dp))
-        Text("ساخت پست جدید", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        Text("به‌زودی می‌توانی عکس و ویدئو منتشر کنی.", color = Color.Gray)
-        Spacer(Modifier.height(22.dp))
-        Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = NovaBlue)) {
-            Text("انتخاب عکس")
+
+        Button(
+            onClick = {
+                photoPicker.launch(
+                    PickVisualMediaRequest(
+                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (selectedImage == null) "انتخاب عکس از گالری" else "تغییر عکس")
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        OutlinedTextField(
+            value = caption,
+            onValueChange = {
+                caption = it
+                publishMessage = ""
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("کپشن پست") },
+            placeholder = { Text("درباره عکست بنویس...") },
+            minLines = 3
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        Button(
+            onClick = {
+                publishMessage = "پست آماده است؛ اتصال انتشار به سرور در مرحله بعد انجام می‌شود."
+            },
+            enabled = selectedImage != null,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("آماده‌سازی پست")
+        }
+
+        if (publishMessage.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                publishMessage,
+                color = NovaPurple
+            )
         }
     }
 }
-
 @Composable
 fun ActivityPage() {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
@@ -319,3 +414,4 @@ fun ProfileStat(number: String, label: String) {
         Text(label, color = Color.Gray, fontSize = 12.sp)
     }
 }
+
