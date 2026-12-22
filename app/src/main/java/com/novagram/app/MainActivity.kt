@@ -1,4 +1,4 @@
-package com.novagram.app
+﻿package com.novagram.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,13 +9,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,117 +40,94 @@ class MainActivity : ComponentActivity() {
 fun NovaHomeScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
 
+    val titles = listOf("خانه", "جست‌وجو", "افزودن پست", "فعالیت‌ها", "پروفایل")
+    val icons = listOf(
+        Icons.Default.Home,
+        Icons.Default.Search,
+        Icons.Default.AddCircle,
+        Icons.Default.FavoriteBorder,
+        Icons.Default.Person
+    )
+
     Scaffold(
         containerColor = Background,
         topBar = {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
+                Modifier.fillMaxWidth().background(Color.White)
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "NOVAGRAM",
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = NovaBlue
-                )
+                Text("NOVAGRAM", fontSize = 25.sp,
+                    fontWeight = FontWeight.ExtraBold, color = NovaBlue)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = {}) {
-                    Icon(Icons.Default.FavoriteBorder, "Notifications")
+                IconButton(onClick = { selectedTab = 3 }) {
+                    Icon(Icons.Default.FavoriteBorder, "فعالیت‌ها")
                 }
                 IconButton(onClick = {}) {
-                    Icon(Icons.Default.Send, "Messages")
+                    Icon(Icons.Default.Send, "پیام‌ها")
                 }
             }
         },
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
-                val icons = listOf(
-                    Icons.Default.Home,
-                    Icons.Default.Search,
-                    Icons.Default.AddCircle,
-                    Icons.Default.FavoriteBorder,
-                    Icons.Default.Person
-                )
-                val labels = listOf("????", "?????", "??????", "??????", "???????")
-
                 icons.forEachIndexed { index, icon ->
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        icon = { Icon(icon, contentDescription = labels[index]) },
-                        label = { Text(labels[index]) }
+                        icon = { Icon(icon, contentDescription = titles[index]) },
+                        label = { Text(titles[index], fontSize = 10.sp) }
                     )
                 }
             }
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(bottom = 20.dp)
-        ) {
-            item {
-                StoriesSection()
-            }
-
-            item {
-                HorizontalDivider(color = Color(0xFFEDEEF3))
-            }
-
-            items(listOf("novagram_official", "pouya_creator", "daily_world")) { username ->
-                PostCard(username)
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when (selectedTab) {
+                0 -> HomePage()
+                1 -> SearchPage()
+                2 -> CreatePage()
+                3 -> ActivityPage()
+                4 -> ProfilePage()
             }
         }
     }
 }
 
 @Composable
-fun StoriesSection() {
-    val stories = listOf(
-        "?????? ??", "sara", "armin", "niloofar", "reza", "maryam"
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.White)
-            .padding(vertical = 14.dp)
+fun HomePage() {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 20.dp)
     ) {
+        item { StoriesSection() }
+        item { HorizontalDivider(color = Color(0xFFEDEEF3)) }
+        items(listOf("novagram_official", "pouya_creator", "daily_world")) {
+            PostCard(it)
+        }
+    }
+}
+
+@Composable
+fun StoriesSection() {
+    val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
+    Column(Modifier.fillMaxWidth().background(Color.White).padding(vertical = 14.dp)) {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(stories) { name ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
-                        modifier = Modifier
-                            .size(66.dp)
-                            .background(
-                                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                    listOf(NovaBlue, NovaPurple)
-                                ),
-                                shape = CircleShape
-                            )
-                            .padding(3.dp)
-                            .background(Color.White, CircleShape)
-                            .padding(3.dp)
-                            .background(Color(0xFFE9EDFA), CircleShape),
+                        Modifier.size(66.dp)
+                            .background(Brush.linearGradient(listOf(NovaBlue, NovaPurple)), CircleShape)
+                            .padding(3.dp).background(Color.White, CircleShape)
+                            .padding(3.dp).background(Color(0xFFE9EDFA), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (name == "?????? ??") {
+                        if (name == "داستان من") {
                             Icon(Icons.Default.Add, null, tint = NovaBlue)
                         } else {
-                            Text(
-                                name.take(1).uppercase(),
-                                fontWeight = FontWeight.Bold,
-                                color = NovaBlue
-                            )
+                            Text(name.take(1).uppercase(), fontWeight = FontWeight.Bold, color = NovaBlue)
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -164,72 +141,44 @@ fun StoriesSection() {
 @Composable
 fun PostCard(username: String) {
     var liked by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
     var likes by remember { mutableIntStateOf(128) }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .background(Color.White)
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).background(Color.White)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(NovaPurple, CircleShape),
+                Modifier.size(40.dp).background(NovaPurple, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    username.take(1).uppercase(),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(username.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
             }
-
             Spacer(Modifier.width(10.dp))
-
             Text(username, fontWeight = FontWeight.SemiBold)
-
             Spacer(Modifier.weight(1f))
-
-            Icon(Icons.Default.MoreVert, contentDescription = "More")
+            Icon(Icons.Default.MoreVert, contentDescription = "بیشتر")
         }
 
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(270.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(
-                            Color(0xFFDFE8FF),
-                            Color(0xFFECE4FF),
-                            Color(0xFFF7E9F2)
-                        )
-                    )
-                ),
+            Modifier.fillMaxWidth().height(270.dp).background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFDFE8FF), Color(0xFFECE4FF), Color(0xFFF7E9F2))
+                )
+            ),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    Icons.Default.Image,
-                    contentDescription = null,
-                    tint = NovaPurple,
-                    modifier = Modifier.size(52.dp)
-                )
+                Icon(Icons.Default.Image, null, tint = NovaPurple, modifier = Modifier.size(52.dp))
                 Text("NOVAGRAM", color = NovaPurple, fontWeight = FontWeight.Bold)
             }
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = {
@@ -238,37 +187,135 @@ fun PostCard(username: String) {
             }) {
                 Icon(
                     if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = "Like",
-                    tint = if (liked) Color.Red else Color.DarkGray
+                    "پسندیدن", tint = if (liked) Color.Red else Color.DarkGray
                 )
             }
-
             IconButton(onClick = {}) {
-                Icon(Icons.Default.ChatBubbleOutline, "Comment")
+                Icon(Icons.Default.ChatBubbleOutline, "نظر")
             }
-
             IconButton(onClick = {}) {
-                Icon(Icons.Default.Send, "Share")
+                Icon(Icons.Default.Send, "اشتراک‌گذاری")
             }
-
             Spacer(Modifier.weight(1f))
-
-            IconButton(onClick = {}) {
-                Icon(Icons.Default.BookmarkBorder, "Save")
+            IconButton(onClick = { saved = !saved }) {
+                Icon(
+                    if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                    "ذخیره", tint = if (saved) NovaBlue else Color.DarkGray
+                )
             }
         }
+        Text("$likes پسند", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("یک روز زیبا با نواگرام!", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
+    }
+}
 
-        Text(
-            "$likes ????",
-            modifier = Modifier.padding(horizontal = 16.dp),
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp
+@Composable
+fun SearchPage() {
+    var query by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        Text("جست‌وجو", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("نام کاربری یا موضوع را جست‌وجو کن") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            singleLine = true
         )
+        Spacer(Modifier.height(20.dp))
+        Text(if (query.isBlank()) "پیشنهادها برای تو" else "نتایج جست‌وجو برای «$query»")
+        Spacer(Modifier.height(12.dp))
+        if (query.isNotBlank()) {
+            Text("فعلاً نتیجه‌ای پیدا نشد.", color = Color.Gray)
+        } else {
+            listOf("عکاسی", "سفر", "هنر", "ورزش").forEach {
+                ListItem(
+                    headlineContent = { Text(it) },
+                    leadingContent = { Icon(Icons.Default.Tag, null, tint = NovaBlue) }
+                )
+            }
+        }
+    }
+}
 
-        Text(
-            "?? ???? ???? ?? ????? ??????? ?",
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            fontSize = 13.sp
-        )
+@Composable
+fun CreatePage() {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Default.AddCircle, null, tint = NovaPurple, modifier = Modifier.size(76.dp))
+        Spacer(Modifier.height(18.dp))
+        Text("ساخت پست جدید", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text("به‌زودی می‌توانی عکس و ویدئو منتشر کنی.", color = Color.Gray)
+        Spacer(Modifier.height(22.dp))
+        Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = NovaBlue)) {
+            Text("انتخاب عکس")
+        }
+    }
+}
+
+@Composable
+fun ActivityPage() {
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Text("فعالیت‌ها", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        listOf(
+            "sara پست تو را پسندید.",
+            "armin تو را دنبال کرد.",
+            "niloofar برایت نظر گذاشت."
+        ).forEach {
+            ListItem(
+                headlineContent = { Text(it) },
+                leadingContent = {
+                    Icon(Icons.Default.Favorite, null, tint = NovaPurple)
+                }
+            )
+            HorizontalDivider(color = Color(0xFFEDEEF3))
+        }
+    }
+}
+
+@Composable
+fun ProfilePage() {
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(24.dp))
+        Box(
+            Modifier.size(100.dp).background(
+                Brush.linearGradient(listOf(NovaBlue, NovaPurple)), CircleShape
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(54.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Pouya", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("@pouya_creator", color = Color.Gray)
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            ProfileStat("0", "پست")
+            ProfileStat("120", "دنبال‌کننده")
+            ProfileStat("85", "دنبال‌شونده")
+        }
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+            Text("ویرایش پروفایل")
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("هنوز پستی منتشر نکرده‌ای.", color = Color.Gray)
+    }
+}
+
+@Composable
+fun ProfileStat(number: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(number, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(label, color = Color.Gray, fontSize = 12.sp)
     }
 }
