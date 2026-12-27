@@ -1,0 +1,108 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVAGRAM Preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fc;color:#202433;font-family:Tahoma,Arial,sans-serif}
+header{height:65px;background:white;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;padding:0 7%;position:sticky;top:0;z-index:2}
+.logo{font-size:25px;font-weight:900;color:#1769e0;letter-spacing:1px}
+button{border:0;cursor:pointer;font:inherit}
+.primary{background:#1769e0;color:white;border-radius:12px;padding:11px 20px}
+.layout{max-width:1100px;margin:30px auto;display:grid;grid-template-columns: minmax(0,650px) 280px;gap:35px;padding:0 15px}
+.card{background:white;border:1px solid #eceef4;border-radius:17px;margin-bottom:20px;overflow:hidden}
+.stories{display:flex;gap:17px;padding:18px;overflow:auto}
+.story{text-align:center;min-width:65px;font-size:12px}
+.avatar{width:55px;height:55px;border-radius:50%;background:linear-gradient(135deg,#713bea,#1769e0);padding:3px;margin:auto auto 7px}
+.avatar span{display:grid;place-items:center;background:#fff;border-radius:50%;height:100%;font-size:20px}
+.post-head{display:flex;align-items:center;gap:10px;padding:14px}
+.post-head .avatar{width:40px;height:40px;margin:0}
+.post-image{height:390px;background:linear-gradient(135deg,#dce8ff,#eee5ff);display:grid;place-items:center;color:#1769e0;font-size:65px}
+.post-actions{padding:14px;font-size:22px}
+.caption{padding:0 15px 18px;font-size:14px}
+.side{background:white;border-radius:17px;padding:20px;height:max-content}
+.side h3{margin-top:0}
+.side p{color:#777;font-size:13px;line-height:2}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+nav button{background:#f0f3fa;padding:10px 13px;border-radius:10px;color:#444}
+nav button.active{background:#1769e0;color:white}
+.page{display:none}.page.active{display:block}
+.profile{text-align:center;padding:25px}
+.profile .avatar{width:90px;height:90px}
+.stats{display:flex;justify-content:center;gap:35px;margin:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.grid div{aspect-ratio:1;background:linear-gradient(135deg,#dce8ff,#713bea);display:grid;place-items:center;color:white;font-size:30px}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:8px 0;font:inherit}
+@media(max-width:750px){.layout{display:block;margin:12px auto}.side{display:none}header{padding:0 15px}.post-image{height:300px}}
+</style>
+</head>
+<body>
+<header><div class="logo">NOVA<span style="color:#713bea">GRAM</span></div><button class="primary" onclick="showPage('profile')">پروفایل من</button></header>
+<div class="layout">
+<main>
+<nav>
+<button class="active" onclick="showPage('home',this)">خانه</button>
+<button onclick="showPage('search',this)">جستجو</button>
+<button onclick="showPage('create',this)">ایجاد پست</button>
+<button onclick="showPage('activity',this)">فعالیت</button>
+<button onclick="showPage('profile',this)">پروفایل</button>
+</nav>
+<section id="home" class="page active">
+<div class="card stories">
+<div class="story"><div class="avatar"><span>+</span></div>داستان من</div>
+<div class="story"><div class="avatar"><span>س</span></div>sara</div>
+<div class="story"><div class="avatar"><span>ع</span></div>armin</div>
+<div class="story"><div class="avatar"><span>ن</span></div>niloofar</div>
+<div class="story"><div class="avatar"><span>ر</span></div>reza</div>
+</div>
+<div id="posts">
+<article class="card">
+<div class="post-head"><div class="avatar"><span>ن</span></div><b>novagram_official</b></div>
+<div class="post-image">NOVA</div>
+<div class="post-actions"><button onclick="like(this)">♡</button>　<button onclick="comment()">♧</button>　↗</div>
+<div class="caption"><b>novagram_official</b> به NOVAGRAM خوش اومدی 💙</div>
+</article>
+<article class="card">
+<div class="post-head"><div class="avatar"><span>پ</span></div><b>pouya_creator</b></div>
+<div class="post-image" style="background:linear-gradient(135deg,#eee5ff,#dce8ff)">📸</div>
+<div class="post-actions"><button onclick="like(this)">♡</button>　<button onclick="comment()">♧</button>　↗</div>
+<div class="caption"><b>pouya_creator</b> اولین روزهای NOVAGRAM 🚀</div>
+</article>
+</div>
+</section>
+<section id="search" class="page card" style="padding:18px">
+<h3>جستجوی کاربران</h3><input id="query" placeholder="نام کاربری را جستجو کن..." oninput="filterUsers()">
+<div id="users"></div>
+</section>
+<section id="create" class="page card" style="padding:20px">
+<h3>ایجاد پست جدید</h3><input id="caption" placeholder="کپشن پست..."><input id="photo" type="file" accept="image/*"><button class="primary" onclick="publish()">انتشار پست</button>
+</section>
+<section id="activity" class="page card" style="padding:20px">
+<h3>فعالیت‌ها</h3><div id="events">هنوز فعالیتی ثبت نشده است.</div>
+</section>
+<section id="profile" class="page card">
+<div class="profile"><div class="avatar"><span>پ</span></div><h2 id="profileName">Pouya</h2><p>@pouya_creator</p><p id="bio">به دنیای NOVAGRAM خوش اومدی 💙</p>
+<div class="stats"><div><b id="postCount">2</b><br>پست</div><div><b>85</b><br>دنبال‌کننده</div><div><b>120</b><br>دنبال‌شونده</div></div>
+<input id="nameInput" placeholder="نام نمایشی"><input id="bioInput" placeholder="بیوگرافی"><button class="primary" onclick="saveProfile()">ذخیره تغییرات</button></div>
+<div class="grid" id="profileGrid"><div>📷</div><div>🌄</div></div>
+</section>
+</main>
+<aside class="side"><h3>درباره NOVAGRAM</h3><div class="logo">NOVAGRAM</div><p>یک شبکه اجتماعی مدرن برای اشتراک‌گذاری لحظه‌ها، ارتباط با دوستان و ساختن خاطرات.</p><hr><p>نسخه پیش‌نمایش مرورگری</p><p>ساخته‌شده برای نمایش طراحی و تعاملات NOVAGRAM</p></aside>
+</div>
+<script>
+const names=['pouya_creator','novagram_official','sara','armin','niloofar','reza','maryam','daily_world','travel_life','art_zone'];
+const events=[];
+function showPage(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active')}
+function like(btn){btn.textContent=btn.textContent==='♡'?'♥':'♡';if(btn.textContent==='♥')events.unshift('یک پست را پسندیدی');renderEvents()}
+function comment(){const c=prompt('نظر خودت را بنویس:');if(c){events.unshift('نظر دادی: '+c);renderEvents()}}
+function renderEvents(){document.getElementById('events').innerHTML=events.length?events.map(e=>'<p>🔵 '+e+'</p>').join(''):'هنوز فعالیتی ثبت نشده است.'}
+function filterUsers(){const q=document.getElementById('query').value.toLowerCase();document.getElementById('users').innerHTML=names.filter(n=>n.includes(q)).map(n=>'<p style="padding:12px;border-bottom:1px solid #eee">@'+n+' <button class="primary" onclick="follow(this)">دنبال کردن</button></p>').join('')}
+function follow(b){b.textContent=b.textContent==='دنبال کردن'?'دنبال می‌کنی':'دنبال کردن';events.unshift('وضعیت دنبال‌کردن تغییر کرد');renderEvents()}
+filterUsers();
+function publish(){const file=document.getElementById('photo').files[0];const caption=document.getElementById('caption').value;if(!file){alert('اول یک تصویر انتخاب کن');return}const url=URL.createObjectURL(file);const article=document.createElement('article');article.className='card';article.innerHTML='<div class="post-head"><b>pouya_creator</b></div><img src="'+url+'" style="width:100%;max-height:420px;object-fit:cover"><div class="caption">'+caption+'</div>';document.getElementById('posts').prepend(article);document.getElementById('profileGrid').innerHTML='<div>📷</div>'+document.getElementById('profileGrid').innerHTML;document.getElementById('postCount').textContent=Number(document.getElementById('postCount').textContent)+1;events.unshift('یک پست جدید منتشر کردی');renderEvents();showPage('home',document.querySelector('nav button'))}
+function saveProfile(){const n=document.getElementById('nameInput').value;const b=document.getElementById('bioInput').value;if(n)document.getElementById('profileName').textContent=n;if(b)document.getElementById('bio').textContent=b;alert('تغییرات ذخیره شد')}
+</script>
+</body>
+</html>

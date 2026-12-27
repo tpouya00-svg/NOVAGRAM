@@ -252,12 +252,12 @@ fun UserPostCard(post: NovaPost) {
         ) {
             Text(post.username, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.MoreVert, contentDescription = "More")
+            Icon(Icons.Default.MoreVert, contentDescription = "بیشتر")
         }
 
         AsyncImage(
             model = java.io.File(post.imagePath),
-            contentDescription = "Post image",
+            contentDescription = "تصویر پست",
             modifier = Modifier.fillMaxWidth().height(300.dp),
             contentScale = ContentScale.Crop
         )
@@ -268,7 +268,7 @@ fun UserPostCard(post: NovaPost) {
         ) {
             IconButton(onClick = {
                 liked = !liked
-                if (liked) recordActivity(context, "You liked @${post.username}'s post")
+                if (liked) recordActivity(context, "پست @${post.username} را پسندیدی")
                 likes = (likes + if (liked) 1 else -1).coerceAtLeast(0)
                 prefs.edit()
                     .putBoolean(likeKey, liked)
@@ -277,17 +277,17 @@ fun UserPostCard(post: NovaPost) {
             }) {
                 Icon(
                     if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = "Like",
+                    contentDescription = "پسندیدن",
                     tint = if (liked) Color.Red else Color.DarkGray
                 )
             }
 
             IconButton(onClick = {}) {
-                Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Comments")
+                Icon(Icons.Default.ChatBubbleOutline, contentDescription = "دیدگاه‌ها")
             }
 
             IconButton(onClick = {}) {
-                Icon(Icons.Default.Send, contentDescription = "Share")
+                Icon(Icons.Default.Send, contentDescription = "اشتراک‌گذاری")
             }
         }
 
@@ -327,6 +327,7 @@ fun UserPostCard(post: NovaPost) {
             OutlinedTextField(
                 value = commentDraft,
                 onValueChange = { commentDraft = it },
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("نظرت رو بنویس...") },
                 singleLine = true
@@ -338,7 +339,7 @@ fun UserPostCard(post: NovaPost) {
                     val newComment = commentDraft.trim()
                     if (newComment.isNotEmpty()) {
                         comments.add(newComment)
-                        recordActivity(context, "You commented on @${post.username}'s post")
+                        recordActivity(context, "برای پست @${post.username} دیدگاه گذاشتی")
                         prefs.edit()
                             .putStringSet(commentsKey, comments.toSet())
                             .apply()
@@ -346,7 +347,7 @@ fun UserPostCard(post: NovaPost) {
                     }
                 }
             ) {
-                Icon(Icons.Default.Send, contentDescription = "Send comment", tint = NovaBlue)
+                Icon(Icons.Default.Send, contentDescription = "ارسال دیدگاه", tint = NovaBlue)
             }
         }
     }
@@ -502,6 +503,7 @@ fun SearchPage() {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("نام یا نام کاربری را جست‌وجو کن...") },
             singleLine = true
@@ -555,7 +557,7 @@ fun SearchPage() {
                     Button(
                         onClick = {
                             if (!isFollowing) {
-                                recordActivity(context, "You followed @${user.first}")
+                                recordActivity(context, "@${user.first} را دنبال کردی")
                             }
                             if (isFollowing) {
                                 following.remove(user.first)
@@ -655,6 +657,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
                 publishMessage = ""
             },
             modifier = Modifier.fillMaxWidth(),
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
             label = { Text("کپشن پست") },
             placeholder = { Text("درباره عکست بنویس...") },
             minLines = 3
@@ -665,7 +668,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         Button(
             onClick = {
                 selectedImage?.let { onPublish(it, caption) }
-                publishMessage = "Post saved on this device."
+                publishMessage = "پست با موفقیت ذخیره شد."
             },
             enabled = selectedImage != null,
             modifier = Modifier.fillMaxWidth()
@@ -788,7 +791,7 @@ fun ProfilePage(posts: List<NovaPost>) {
     }
 
     var displayName by remember {
-        mutableStateOf(prefs.getString("display_name", "Pouya") ?: "Pouya")
+        mutableStateOf(prefs.getString("display_name", "پویا") ?: "پویا")
     }
     var bio by remember {
         mutableStateOf(prefs.getString("bio", "") ?: "")
@@ -841,7 +844,7 @@ fun ProfilePage(posts: List<NovaPost>) {
             if (avatarPath != null && java.io.File(avatarPath!!).exists()) {
                 AsyncImage(
                     model = java.io.File(avatarPath!!),
-                    contentDescription = "Profile photo",
+                    contentDescription = "عکس پروفایل",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -891,6 +894,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 value = displayName,
                 onValueChange = { displayName = it },
                 modifier = Modifier.fillMaxWidth(),
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
                 label = { Text("نام نمایشی") },
                 singleLine = true
             )
@@ -901,6 +905,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 value = bio,
                 onValueChange = { bio = it },
                 modifier = Modifier.fillMaxWidth(),
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
                 label = { Text("بیوگرافی") },
                 maxLines = 3
             )
@@ -958,7 +963,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 gridItems(posts) { post ->
                     AsyncImage(
                         model = java.io.File(post.imagePath),
-                        contentDescription = "Post image",
+                        contentDescription = "تصویر پست",
                         modifier = Modifier.fillMaxWidth().height(110.dp),
                         contentScale = ContentScale.Crop
                     )
@@ -1126,7 +1131,7 @@ fun DirectMessagesPage() {
                                 RoundedCornerShape(14.dp)
                             ).padding(12.dp)
                         ) {
-                            Text(message.text, color = Color.White)
+                            Text(message.text, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                             Text(
                                 if (message.timestamp > 0L)
                                     java.text.SimpleDateFormat(
@@ -1148,6 +1153,9 @@ fun DirectMessagesPage() {
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f),
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                    ),
                     placeholder = { Text("پیامت رو بنویس…") },
                     maxLines = 3
                 )
@@ -1196,6 +1204,12 @@ fun DirectMessagesPage() {
         )
     }
 }
+
+
+
+
+
+
 
 
 
