@@ -60,10 +60,18 @@ fun NovaHomeScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val posts = remember { mutableStateListOf<NovaPost>() }
+    var unreadActivityCount by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         posts.addAll(loadSavedPosts(context))
     }
+    LaunchedEffect(selectedTab) {
+        val activityPrefs = context.getSharedPreferences("novagram_activity", 0)
+        val events = activityPrefs.getStringSet("events", emptySet<String>()) ?: emptySet()
+        val readIds = activityPrefs.getStringSet("read_events", emptySet<String>()) ?: emptySet()
+        unreadActivityCount = events.count { it.substringBefore("|") !in readIds }
+    }
+
     val titles = listOf("خانه", "جستجو", "افزودن پست", "فعالیت‌ها", "پروفایل", "پیام‌ها")
     val icons = listOf(
         Icons.Default.Home,
@@ -99,7 +107,26 @@ fun NovaHomeScreen() {
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        icon = { Icon(icon, contentDescription = titles[index]) },
+                        icon = {
+                            if (index == 3) {
+                                Box {
+                                    Icon(icon, contentDescription = titles[index])
+                                    if (unreadActivityCount > 0) {
+                                        Text(
+                                            text = if (unreadActivityCount > 99) "99+" else unreadActivityCount.toString(),
+                                            color = Color.White,
+                                            fontSize = 9.sp,
+                                            modifier = Modifier
+                                                .align(androidx.compose.ui.Alignment.TopEnd)
+                                                .background(Color.Red, androidx.compose.foundation.shape.CircleShape)
+                                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Icon(icon, contentDescription = titles[index])
+                            }
+                        },
                         label = { Text(titles[index], fontSize = 10.sp) }
                     )
                 }
@@ -1204,6 +1231,7 @@ fun DirectMessagesPage() {
         )
     }
 }
+
 
 
 
