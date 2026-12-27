@@ -748,126 +748,252 @@ fun ActivityPage() {
         it.substringBefore("|") !in readIds
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Background)
-            .padding(20.dp)
-    ) {
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Text("فعالیت‌ها", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+
+        Spacer(Modifier.height(12.dp))
+
         Text(
-            "فعالیت‌ها",
-            fontSize = 24.sp,
+            "خوانده‌نشده: $unreadCount",
+            color = NovaBlue,
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(Modifier.height(8.dp))
+        if (unreadCount > 0) {
+            Spacer(Modifier.height(10.dp))
 
-        Text(
-            "تازه‌ترین اتفاقات حساب تو",
-            color = Color.Gray,
-            fontSize = 13.sp
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "خوانده‌نشده: $unreadCount",
-                color = NovaBlue,
-                fontWeight = FontWeight.Bold
-            )
-
-            if (unreadCount > 0) {
-                TextButton(
-                    onClick = {
-                        val ids = events.map { it.substringBefore("|") }.toSet()
-                        readIds.clear()
-                        readIds.addAll(ids)
-                        prefs.edit().putStringSet("read_events", ids).apply()
-                    }
-                ) {
-                    Text("خواندن همه")
-                }
+            Button(
+                onClick = {
+                    val ids = events.map { it.substringBefore("|") }.toSet()
+                    readIds.clear()
+                    readIds.addAll(ids)
+                    prefs.edit().putStringSet("read_events", ids).apply()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("همه را خواندم")
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
 
         if (events.isEmpty()) {
-            Box(
-                Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("هنوز فعالیتی ثبت نشده.", color = Color.Gray)
-            }
+            Text("هنوز فعالیتی ثبت نشده.", color = Color.Gray)
         } else {
-            androidx.compose.foundation.lazy.LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(events.size) { index ->
-                    val event = events[index]
-                    val eventId = event.substringBefore("|")
-                    val isRead = eventId in readIds
-                    val timestamp = eventId.toLongOrNull() ?: 0L
-                    val message = event.substringAfter("|", event)
+            events.forEach { event ->
+                val eventId = event.substringBefore("|")
+                val isRead = eventId in readIds
 
-                    val eventIcon = when {
-                        message.contains("پسندیدی") -> Icons.Default.FavoriteBorder
-                        message.contains("دیدگاه") -> Icons.Default.ChatBubbleOutline
-                        message.contains("دنبال کردی") -> Icons.Default.Person
-                        else -> Icons.Default.Notifications
-                    }
-
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                if (isRead) Color.White else Color(0xFFEAF1FF),
-                                RoundedCornerShape(14.dp)
-                            )
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                ListItem(
+                    headlineContent = {
+                        Text(event.substringAfter("|", event))
+                    },
+                    supportingContent = {
+                        Text(if (isRead) "خوانده‌شده" else "جدید")
+                    },
+                    leadingContent = {
                         Icon(
-                            eventIcon,
+                            Icons.Default.Notifications,
                             contentDescription = null,
-                            tint = if (isRead) Color.Gray else NovaPurple,
-                            modifier = Modifier.size(26.dp)
+                            tint = if (isRead) Color.Gray else NovaPurple
                         )
-
-                        Spacer(Modifier.width(12.dp))
-
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                message,
-                                fontWeight = if (isRead) FontWeight.Normal else FontWeight.Bold,
-                                color = Color(0xFF202431)
-                            )
-
-                            Spacer(Modifier.height(5.dp))
-
-                            Text(
-                                java.text.SimpleDateFormat(
-                                    "yyyy/MM/dd  HH:mm",
-                                    java.util.Locale.getDefault()
-                                ).format(java.util.Date(timestamp)),
-                                color = Color.Gray,
-                                fontSize = 11.sp
-                            )
-                        }
-
+                    },
+                    trailingContent = {
                         if (!isRead) {
-                            Box(
-                                Modifier
-                                    .size(9.dp)
-                                    .background(Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape)
-                            )
+                            Text("â—", color = NovaBlue)
                         }
                     }
+                )
+
+                HorizontalDivider(color = Color(0xFFEDEEF3))
+            }
+        }
+    }
+}
+@Composable
+fun ProfilePage(posts: List<NovaPost>) {
+    val context = LocalContext.current
+    val prefs = remember {
+        context.getSharedPreferences("novagram_profile", 0)
+    }
+
+    var displayName by remember {
+        mutableStateOf(prefs.getString("display_name", "پویا") ?: "پویا")
+    }
+    var bio by remember {
+        mutableStateOf(prefs.getString("bio", "") ?: "")
+    }
+    var avatarPath by remember {
+        mutableStateOf(prefs.getString("avatar_path", null))
+    }
+    var editing by remember { mutableStateOf(false) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val directory = java.io.File(context.filesDir, "novagram_profile")
+                directory.mkdirs()
+                val avatarFile = java.io.File(directory, "avatar_${System.currentTimeMillis()}.img")
+
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    java.io.FileOutputStream(avatarFile).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+
+                if (avatarFile.exists() && avatarFile.length() > 0) {
+                    avatarPath = avatarFile.absolutePath
+                    prefs.edit().putString("avatar_path", avatarPath).apply()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("NOVAGRAM", "Profile image save failed", e)
+            }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(24.dp))
+
+        Box(
+            Modifier
+                .size(100.dp)
+                .background(
+                    Brush.linearGradient(listOf(NovaBlue, NovaPurple)),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (avatarPath != null && java.io.File(avatarPath!!).exists()) {
+                AsyncImage(
+                    model = java.io.File(avatarPath!!),
+                    contentDescription = "عکس پروفایل",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    null,
+                    tint = Color.White,
+                    modifier = Modifier.size(54.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(displayName, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("@pouya_creator", color = Color.Gray)
+
+        if (bio.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(bio, color = Color.DarkGray)
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            ProfileStat(posts.size.toString(), "پست")
+            ProfileStat("120", "دنبال‌کننده")
+            ProfileStat("85", "دنبال‌شونده")
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        Button(
+            onClick = { editing = !editing },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (editing) "بستن ویرایش" else "ویرایش پروفایل")
+        }
+
+        if (editing) {
+            Spacer(Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = { displayName = it },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
+                label = { Text("نام نمایشی") },
+                singleLine = true
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = bio,
+                onValueChange = { bio = it },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
+                label = { Text("بیوگرافی") },
+                maxLines = 3
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Button(
+                onClick = {
+                    photoPicker.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("انتخاب عکس پروفایل")
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Button(
+                onClick = {
+                    prefs.edit()
+                        .putString("display_name", displayName.trim())
+                        .putString("bio", bio.trim())
+                        .apply()
+                    editing = false
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("ذخیره تغییرات")
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        if (posts.isEmpty()) {
+            Text("هنوز پستی منتشر نکرده‌ای.", color = Color.Gray)
+        } else {
+            Text(
+                "پست‌های من",
+                modifier = Modifier.fillMaxWidth(),
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxWidth().height(360.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                gridItems(posts) { post ->
+                    AsyncImage(
+                        model = java.io.File(post.imagePath),
+                        contentDescription = "تصویر پست",
+                        modifier = Modifier.fillMaxWidth().height(110.dp),
+                        contentScale = ContentScale.Crop
+                    )
                 }
             }
         }
@@ -1105,7 +1231,6 @@ fun DirectMessagesPage() {
         )
     }
 }
-
 
 
 
