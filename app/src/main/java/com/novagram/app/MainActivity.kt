@@ -43,10 +43,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                NovaHomeScreen()
-            }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides
+            androidx.compose.ui.unit.LayoutDirection.Rtl
+    ) {
+        MaterialTheme {
+            NovaHomeScreen()
         }
+    }
+}
     }
 }
 
@@ -81,10 +86,10 @@ fun NovaHomeScreen() {
                     fontWeight = FontWeight.ExtraBold, color = NovaBlue)
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { selectedTab = 3 }) {
-                    Icon(Icons.Default.FavoriteBorder, "ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§")
+                    Icon(Icons.Default.FavoriteBorder, "فعالیت‌ها")
                 }
                 IconButton(onClick = { selectedTab = 5 }) {
-                    Icon(Icons.Default.Send, "Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§")
+                    Icon(Icons.Default.Send, "پیام‌ها")
                 }
             }
         },
@@ -287,7 +292,7 @@ fun UserPostCard(post: NovaPost) {
         }
 
         Text(
-            "$likes Ù¾Ø³Ù†Ø¯",
+            "$likes پسند",
             Modifier.padding(horizontal = 14.dp),
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
@@ -304,7 +309,7 @@ fun UserPostCard(post: NovaPost) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                Text("Ù†Ø¸Ø±Ø§Øª", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("نظرات", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 comments.forEach { comment ->
                     Text(
                         comment,
@@ -323,7 +328,7 @@ fun UserPostCard(post: NovaPost) {
                 value = commentDraft,
                 onValueChange = { commentDraft = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Ù†Ø¸Ø±Øª Ø±Ùˆ Ø¨Ù†ÙˆÛŒØ³...") },
+                placeholder = { Text("نظرت رو بنویس...") },
                 singleLine = true
             )
 
@@ -348,7 +353,7 @@ fun UserPostCard(post: NovaPost) {
 }
 @Composable
 fun StoriesSection() {
-    val stories = listOf("Ø¯Ø§Ø³ØªØ§Ù† Ù…Ù†", "sara", "armin", "niloofar", "reza", "maryam")
+    val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
     Column(Modifier.fillMaxWidth().background(Color.White).padding(vertical = 14.dp)) {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),
@@ -363,7 +368,7 @@ fun StoriesSection() {
                             .padding(3.dp).background(Color(0xFFE9EDFA), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (name == "Ø¯Ø§Ø³ØªØ§Ù† Ù…Ù†") {
+                        if (name == "داستان من") {
                             Icon(Icons.Default.Add, null, tint = NovaBlue)
                         } else {
                             Text(name.take(1).uppercase(), fontWeight = FontWeight.Bold, color = NovaBlue)
@@ -399,7 +404,7 @@ fun PostCard(username: String) {
             Spacer(Modifier.width(10.dp))
             Text(username, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.MoreVert, contentDescription = "Ø¨ÛŒØ´ØªØ±")
+            Icon(Icons.Default.MoreVert, contentDescription = "بیشتر")
         }
 
         Box(
@@ -426,25 +431,25 @@ fun PostCard(username: String) {
             }) {
                 Icon(
                     if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    "Ù¾Ø³Ù†Ø¯ÛŒØ¯Ù†", tint = if (liked) Color.Red else Color.DarkGray
+                    "پسندیدن", tint = if (liked) Color.Red else Color.DarkGray
                 )
             }
             IconButton(onClick = {}) {
-                Icon(Icons.Default.ChatBubbleOutline, "Ù†Ø¸Ø±")
+                Icon(Icons.Default.ChatBubbleOutline, "نظر")
             }
             IconButton(onClick = {}) {
-                Icon(Icons.Default.Send, "Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ")
+                Icon(Icons.Default.Send, "اشتراک‌گذاری")
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { saved = !saved }) {
                 Icon(
                     if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    "Ø°Ø®ÛŒØ±Ù‡", tint = if (saved) NovaBlue else Color.DarkGray
+                    "ذخیره", tint = if (saved) NovaBlue else Color.DarkGray
                 )
             }
         }
-        Text("$likes Ù¾Ø³Ù†Ø¯", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Text("ÛŒÚ© Ø±ÙˆØ² Ø²ÛŒØ¨Ø§ Ø¨Ø§ Ù†ÙˆØ§Ú¯Ø±Ø§Ù…!", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
+        Text("$likes پسند", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("یک روز زیبا با نواگرام!", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
     }
 }
 
@@ -462,16 +467,16 @@ fun SearchPage() {
     var query by remember { mutableStateOf("") }
 
     val allUsers = listOf(
-        "pouya_creator" to "Ù¾ÙˆÛŒØ§",
+        "pouya_creator" to "پویا",
         "novagram_official" to "NOVAGRAM",
-        "sara" to "Ø³Ø§Ø±Ø§",
-        "armin" to "Ø¢Ø±Ù…ÛŒÙ†",
-        "niloofar" to "Ù†ÛŒÙ„ÙˆÙØ±",
-        "reza" to "Ø±Ø¶Ø§",
-        "maryam" to "Ù…Ø±ÛŒÙ…",
-        "daily_world" to "Ø¯Ù†ÛŒØ§ÛŒ Ø±ÙˆØ²Ø§Ù†Ù‡",
-        "travel_life" to "Ø²Ù†Ø¯Ú¯ÛŒ Ùˆ Ø³ÙØ±",
-        "art_zone" to "Ø¯Ù†ÛŒØ§ÛŒ Ù‡Ù†Ø±"
+        "sara" to "سارا",
+        "armin" to "آرمین",
+        "niloofar" to "نیلوفر",
+        "reza" to "رضا",
+        "maryam" to "مریم",
+        "daily_world" to "دنیای روزانه",
+        "travel_life" to "زندگی و سفر",
+        "art_zone" to "دنیای هنر"
     )
 
     val visibleUsers = if (query.isBlank()) {
@@ -487,7 +492,7 @@ fun SearchPage() {
         Modifier.fillMaxSize().padding(18.dp)
     ) {
         Text(
-            "Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ",
+            "جست‌وجو",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
@@ -498,14 +503,14 @@ fun SearchPage() {
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Ù†Ø§Ù… ÛŒØ§ Ù†Ø§Ù… Ú©Ø§Ø±Ø¨Ø±ÛŒ Ø±Ø§ Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ Ú©Ù†...") },
+            placeholder = { Text("نام یا نام کاربری را جست‌وجو کن...") },
             singleLine = true
         )
 
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "Ø¯Ù†Ø¨Ø§Ù„â€ŒØ´Ø¯Ù‡â€ŒÙ‡Ø§: ${following.size}",
+            "دنبال‌شده‌ها: ${following.size}",
             color = NovaBlue,
             fontWeight = FontWeight.Bold
         )
@@ -513,7 +518,7 @@ fun SearchPage() {
         Spacer(Modifier.height(12.dp))
 
         if (visibleUsers.isEmpty()) {
-            Text("Ú©Ø§Ø±Ø¨Ø±ÛŒ Ø¨Ø§ Ø§ÛŒÙ† Ù…Ø´Ø®ØµØ§Øª Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.", color = Color.Gray)
+            Text("کاربری با این مشخصات پیدا نشد.", color = Color.Gray)
         } else {
             visibleUsers.forEach { user ->
                 val isFollowing = user.first in following
@@ -562,7 +567,7 @@ fun SearchPage() {
                                 .apply()
                         }
                     ) {
-                        Text(if (isFollowing) "Ø¯Ù†Ø¨Ø§Ù„ Ù…ÛŒâ€ŒÚ©Ù†ÛŒ" else "Ø¯Ù†Ø¨Ø§Ù„ Ú©Ø±Ø¯Ù†")
+                        Text(if (isFollowing) "دنبال می‌کنی" else "دنبال کردن")
                     }
                 }
             }
@@ -587,7 +592,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "Ø³Ø§Ø®Øª Ù¾Ø³Øª Ø¬Ø¯ÛŒØ¯",
+            "ساخت پست جدید",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
@@ -597,7 +602,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         if (selectedImage != null) {
             AsyncImage(
                 model = selectedImage,
-                contentDescription = "Ø¹Ú©Ø³ Ø§Ù†ØªØ®Ø§Ø¨ Ø´Ø¯Ù‡",
+                contentDescription = "عکس انتخاب شده",
                 modifier = Modifier.fillMaxWidth().height(260.dp),
                 contentScale = ContentScale.Crop
             )
@@ -619,7 +624,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
                         modifier = Modifier.size(60.dp)
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text("Ù‡Ù†ÙˆØ² Ø¹Ú©Ø³ÛŒ Ø§Ù†ØªØ®Ø§Ø¨ Ù†Ú©Ø±Ø¯ÛŒ")
+                    Text("هنوز عکسی انتخاب نکردی")
                 }
             }
         }
@@ -638,7 +643,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         ) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (selectedImage == null) "Ø§Ù†ØªØ®Ø§Ø¨ Ø¹Ú©Ø³ Ø§Ø² Ú¯Ø§Ù„Ø±ÛŒ" else "ØªØºÛŒÛŒØ± Ø¹Ú©Ø³")
+            Text(if (selectedImage == null) "انتخاب عکس از گالری" else "تغییر عکس")
         }
 
         Spacer(Modifier.height(18.dp))
@@ -650,8 +655,8 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
                 publishMessage = ""
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Ú©Ù¾Ø´Ù† Ù¾Ø³Øª") },
-            placeholder = { Text("Ø¯Ø±Ø¨Ø§Ø±Ù‡ Ø¹Ú©Ø³Øª Ø¨Ù†ÙˆÛŒØ³...") },
+            label = { Text("کپشن پست") },
+            placeholder = { Text("درباره عکست بنویس...") },
             minLines = 3
         )
 
@@ -665,7 +670,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
             enabled = selectedImage != null,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Ø¢Ù…Ø§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Ù¾Ø³Øª")
+            Text("آماده‌سازی پست")
         }
 
         if (publishMessage.isNotEmpty()) {
@@ -714,12 +719,12 @@ fun ActivityPage() {
     }
 
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("فعالیت‌ها", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
         Spacer(Modifier.height(12.dp))
 
         Text(
-            "Ø®ÙˆØ§Ù†Ø¯Ù‡â€ŒÙ†Ø´Ø¯Ù‡: $unreadCount",
+            "خوانده‌نشده: $unreadCount",
             color = NovaBlue,
             fontWeight = FontWeight.Bold
         )
@@ -736,14 +741,14 @@ fun ActivityPage() {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Ù‡Ù…Ù‡ Ø±Ø§ Ø®ÙˆØ§Ù†Ø¯Ù…")
+                Text("همه را خواندم")
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
         if (events.isEmpty()) {
-            Text("Ù‡Ù†ÙˆØ² ÙØ¹Ø§Ù„ÛŒØªÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡.", color = Color.Gray)
+            Text("هنوز فعالیتی ثبت نشده.", color = Color.Gray)
         } else {
             events.forEach { event ->
                 val eventId = event.substringBefore("|")
@@ -754,7 +759,7 @@ fun ActivityPage() {
                         Text(event.substringAfter("|", event))
                     },
                     supportingContent = {
-                        Text(if (isRead) "Ø®ÙˆØ§Ù†Ø¯Ù‡â€ŒØ´Ø¯Ù‡" else "Ø¬Ø¯ÛŒØ¯")
+                        Text(if (isRead) "خوانده‌شده" else "جدید")
                     },
                     leadingContent = {
                         Icon(
@@ -865,9 +870,9 @@ fun ProfilePage(posts: List<NovaPost>) {
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            ProfileStat(posts.size.toString(), "Ù¾Ø³Øª")
-            ProfileStat("120", "Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ù†Ù†Ø¯Ù‡")
-            ProfileStat("85", "Ø¯Ù†Ø¨Ø§Ù„â€ŒØ´ÙˆÙ†Ø¯Ù‡")
+            ProfileStat(posts.size.toString(), "پست")
+            ProfileStat("120", "دنبال‌کننده")
+            ProfileStat("85", "دنبال‌شونده")
         }
 
         Spacer(Modifier.height(24.dp))
@@ -876,7 +881,7 @@ fun ProfilePage(posts: List<NovaPost>) {
             onClick = { editing = !editing },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (editing) "Ø¨Ø³ØªÙ† ÙˆÛŒØ±Ø§ÛŒØ´" else "ÙˆÛŒØ±Ø§ÛŒØ´ Ù¾Ø±ÙˆÙØ§ÛŒÙ„")
+            Text(if (editing) "بستن ویرایش" else "ویرایش پروفایل")
         }
 
         if (editing) {
@@ -886,7 +891,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 value = displayName,
                 onValueChange = { displayName = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Ù†Ø§Ù… Ù†Ù…Ø§ÛŒØ´ÛŒ") },
+                label = { Text("نام نمایشی") },
                 singleLine = true
             )
 
@@ -896,7 +901,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 value = bio,
                 onValueChange = { bio = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Ø¨ÛŒÙˆÚ¯Ø±Ø§ÙÛŒ") },
+                label = { Text("بیوگرافی") },
                 maxLines = 3
             )
 
@@ -912,7 +917,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Ø§Ù†ØªØ®Ø§Ø¨ Ø¹Ú©Ø³ Ù¾Ø±ÙˆÙØ§ÛŒÙ„")
+                Text("انتخاب عکس پروفایل")
             }
 
             Spacer(Modifier.height(10.dp))
@@ -927,17 +932,17 @@ fun ProfilePage(posts: List<NovaPost>) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Ø°Ø®ÛŒØ±Ù‡ ØªØºÛŒÛŒØ±Ø§Øª")
+                Text("ذخیره تغییرات")
             }
         }
 
         Spacer(Modifier.height(20.dp))
 
         if (posts.isEmpty()) {
-            Text("Ù‡Ù†ÙˆØ² Ù¾Ø³ØªÛŒ Ù…Ù†ØªØ´Ø± Ù†Ú©Ø±Ø¯Ù‡â€ŒØ§ÛŒ.", color = Color.Gray)
+            Text("هنوز پستی منتشر نکرده‌ای.", color = Color.Gray)
         } else {
             Text(
-                "Ù¾Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ù…Ù†",
+                "پست‌های من",
                 modifier = Modifier.fillMaxWidth(),
                 fontWeight = FontWeight.Bold
             )
@@ -1191,6 +1196,9 @@ fun DirectMessagesPage() {
         )
     }
 }
+
+
+
 
 
 
