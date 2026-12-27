@@ -748,30 +748,40 @@ fun ActivityPage() {
         it.substringBefore("|") !in readIds
     }
 
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(20.dp)
+    ) {
         Text("فعالیت‌ها", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(6.dp))
 
-        Text(
-            "خوانده‌نشده: $unreadCount",
-            color = NovaBlue,
-            fontWeight = FontWeight.Bold
-        )
+        Text("تازه‌ترین اتفاقات حساب تو", color = Color.Gray, fontSize = 13.sp)
 
-        if (unreadCount > 0) {
-            Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
 
-            Button(
-                onClick = {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "خوانده‌نشده: $unreadCount",
+                color = NovaBlue,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (unreadCount > 0) {
+                Button(onClick = {
                     val ids = events.map { it.substringBefore("|") }.toSet()
                     readIds.clear()
                     readIds.addAll(ids)
                     prefs.edit().putStringSet("read_events", ids).apply()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("همه را خواندم")
+                }) {
+                    Text("همه را خواندم")
+                }
             }
         }
 
@@ -783,29 +793,56 @@ fun ActivityPage() {
             events.forEach { event ->
                 val eventId = event.substringBefore("|")
                 val isRead = eventId in readIds
+                val timestamp = eventId.toLongOrNull() ?: 0L
+                val message = event.substringAfter("|", event)
+
+                val eventIcon = when {
+                    message.contains("پسندیدی") -> Icons.Default.FavoriteBorder
+                    message.contains("دیدگاه") -> Icons.Default.ChatBubbleOutline
+                    message.contains("دنبال کردی") -> Icons.Default.Person
+                    else -> Icons.Default.Notifications
+                }
 
                 ListItem(
+                    modifier = Modifier.background(
+                        if (isRead) Color.White else Color(0xFFEAF1FF),
+                        RoundedCornerShape(12.dp)
+                    ),
                     headlineContent = {
-                        Text(event.substringAfter("|", event))
+                        Text(
+                            message,
+                            fontWeight = if (isRead) FontWeight.Normal else FontWeight.Bold
+                        )
                     },
                     supportingContent = {
-                        Text(if (isRead) "خوانده‌شده" else "جدید")
+                        Column {
+                            Text(
+                                java.text.SimpleDateFormat(
+                                    "yyyy/MM/dd  HH:mm",
+                                    java.util.Locale.getDefault()
+                                ).format(java.util.Date(timestamp))
+                            )
+                            Text(
+                                if (isRead) "خوانده‌شده" else "جدید",
+                                color = if (isRead) Color.Gray else NovaBlue
+                            )
+                        }
                     },
                     leadingContent = {
                         Icon(
-                            Icons.Default.Notifications,
+                            eventIcon,
                             contentDescription = null,
                             tint = if (isRead) Color.Gray else NovaPurple
                         )
                     },
                     trailingContent = {
                         if (!isRead) {
-                            Text("â—", color = NovaBlue)
+                            Text("●", color = Color.Red)
                         }
                     }
                 )
 
-                HorizontalDivider(color = Color(0xFFEDEEF3))
+                Spacer(Modifier.height(6.dp))
             }
         }
     }
@@ -1231,6 +1268,7 @@ fun DirectMessagesPage() {
         )
     }
 }
+
 
 
 
