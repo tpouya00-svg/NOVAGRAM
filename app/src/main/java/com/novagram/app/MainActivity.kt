@@ -1,4 +1,4 @@
-﻿package com.novagram.app
+package com.novagram.app
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
@@ -457,7 +457,6 @@ fun StoriesSection() {
         }
     }
 
-    val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -919,21 +918,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                        if (name == "داستان من") {
-                            if (ownStoryPath != null) {
-                                selectedStory = 0
-                            } else {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            }
-                        } else {
-                            selectedStory = stories.indexOf(name)
-                        }
-                    }
+                    modifier = Modifier
                 ) {
                     Icon(
                         Icons.Default.AddPhotoAlternate,
@@ -1693,7 +1678,6 @@ fun DirectMessagesPage() {
         )
     }
 }
-
 
 
 
