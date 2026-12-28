@@ -1,4 +1,4 @@
-package com.novagram.app
+﻿package com.novagram.app
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
@@ -433,39 +433,7 @@ fun StoriesSection() {
         }
     }
     val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
-    fun sendStoryReply() {
-        val targetUser = stories.getOrNull(selectedStory) ?: return
-        if (targetUser == "داستان من" || replyDraft.isBlank()) return
-
-        try {
-            val messagePrefs = context.getSharedPreferences("novagram_messages", 0)
-            val array = org.json.JSONArray(
-                messagePrefs.getString("messages", "[]") ?: "[]"
-            )
-
-            array.put(
-                org.json.JSONObject()
-                    .put("user", targetUser)
-                    .put("text", "پاسخ به استوری: ${replyDraft.trim()}")
-                    .put("timestamp", System.currentTimeMillis())
-            )
-
-            messagePrefs.edit().putString("messages", array.toString()).apply()
-            replyDraft = ""
-
-            android.widget.Toast.makeText(
-                context, "پاسخ استوری ارسال شد.",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        } catch (e: Exception) {
-            android.widget.Toast.makeText(
-                context, "ارسال پاسخ انجام نشد.",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
     var selectedStory by remember { mutableIntStateOf(-1) }
-    var replyDraft by remember { mutableStateOf("") }
     val storyProgress = remember { androidx.compose.animation.core.Animatable(0f) }
     var isStoryPaused by remember { mutableStateOf(false) }
 
@@ -490,37 +458,6 @@ fun StoriesSection() {
     }
 
     val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
-    fun sendStoryReply() {
-        val targetUser = stories.getOrNull(selectedStory) ?: return
-        if (targetUser == "داستان من" || replyDraft.isBlank()) return
-
-        try {
-            val messagePrefs = context.getSharedPreferences("novagram_messages", 0)
-            val array = org.json.JSONArray(
-                messagePrefs.getString("messages", "[]") ?: "[]"
-            )
-
-            array.put(
-                org.json.JSONObject()
-                    .put("user", targetUser)
-                    .put("text", "پاسخ به استوری: ${replyDraft.trim()}")
-                    .put("timestamp", System.currentTimeMillis())
-            )
-
-            messagePrefs.edit().putString("messages", array.toString()).apply()
-            replyDraft = ""
-
-            android.widget.Toast.makeText(
-                context, "پاسخ استوری ارسال شد.",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        } catch (e: Exception) {
-            android.widget.Toast.makeText(
-                context, "ارسال پاسخ انجام نشد.",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -714,7 +651,7 @@ fun StoriesSection() {
 
                 Box(
                     Modifier.fillMaxSize()
-                        .padding(top = 65.dp, bottom = 90.dp)
+                        .padding(top = 65.dp)
                         .pointerInput(selectedStory) {
                             detectTapGestures(
                                 onPress = {
@@ -741,38 +678,6 @@ fun StoriesSection() {
                             )
                         }
                 )
-
-                if (selectedStory > 0) {
-                    Row(
-                        Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(Color(0xFF090914))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = replyDraft,
-                            onValueChange = { replyDraft = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            placeholder = {
-                                Text("پاسخ به استوری...", color = Color.LightGray)
-                            },
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                color = Color.White,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Start
-                            )
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Button(
-                            onClick = { sendStoryReply() },
-                            enabled = replyDraft.isNotBlank(),
-                            contentPadding = PaddingValues(horizontal = 12.dp)
-                        ) {
-                            Text("ارسال")
-                        }
-                    }
-                }
             }
         }
     }
@@ -1363,38 +1268,6 @@ fun ActivityPage() {
                     fontSize = 11.sp,
                     modifier = Modifier.padding(16.dp)
                 )
-
-                if (selectedStory > 0) {
-                    Row(
-                        Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(Color(0xFF090914))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = replyDraft,
-                            onValueChange = { replyDraft = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            placeholder = {
-                                Text("پاسخ به استوری...", color = Color.LightGray)
-                            },
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                color = Color.White,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Start
-                            )
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Button(
-                            onClick = { sendStoryReply() },
-                            enabled = replyDraft.isNotBlank(),
-                            contentPadding = PaddingValues(horizontal = 12.dp)
-                        ) {
-                            Text("ارسال")
-                        }
-                    }
-                }
             }
         }
     }
