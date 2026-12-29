@@ -75,10 +75,11 @@ fun NovaHomeScreen() {
         unreadActivityCount = events.count { it.substringBefore("|") !in readIds }
     }
 
-    val titles = listOf("Ø®Ø§Ù†Ù‡", "Ø¬Ø³ØªØ¬Ùˆ", "Ø§ÙØ²ÙˆØ¯Ù† Ù¾Ø³Øª", "ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§", "Ù¾Ø±ÙˆÙØ§ÛŒÙ„", "Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§")
+    val titles = listOf("\u062e\u0627\u0646\u0647", "\u062c\u0633\u062a\u062c\u0648", "\u0631\u06cc\u0644\u0632", "\u0627\u0641\u0632\u0648\u062f\u0646 \u067e\u0633\u062a", "\u0641\u0639\u0627\u0644\u06cc\u062a\u200c\u0647\u0627", "\u067e\u0631\u0648\u0641\u0627\u06cc\u0644", "\u067e\u06cc\u0627\u0645\u200c\u0647\u0627")
     val icons = listOf(
         Icons.Default.Home,
         Icons.Default.Search,
+        Icons.Default.PlayArrow,
         Icons.Default.AddCircle,
         Icons.Default.FavoriteBorder,
         Icons.Default.Person,
@@ -96,11 +97,11 @@ fun NovaHomeScreen() {
                 Text("NOVAGRAM", fontSize = 25.sp,
                     fontWeight = FontWeight.ExtraBold, color = NovaBlue)
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { selectedTab = 3 }) {
-                    Icon(Icons.Default.FavoriteBorder, "ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§")
+                IconButton(onClick = { selectedTab = 4 }) {
+                    Icon(Icons.Default.FavoriteBorder, "فعالیت‌ها")
                 }
-                IconButton(onClick = { selectedTab = 5 }) {
-                    Icon(Icons.Default.Send, "Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§")
+                IconButton(onClick = { selectedTab = 6 }) {
+                    Icon(Icons.Default.Send, "پیام‌ها")
                 }
             }
         },
@@ -111,7 +112,7 @@ fun NovaHomeScreen() {
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
                         icon = {
-                            if (index == 3) {
+                            if (index == 4) {
                                 Box {
                                     Icon(icon, contentDescription = titles[index])
                                     if (unreadActivityCount > 0) {
@@ -140,21 +141,513 @@ fun NovaHomeScreen() {
             when (selectedTab) {
                 0 -> HomePage(posts)
                 1 -> SearchPage()
-                2 -> CreatePage(onPublish = { uri, caption ->
+                2 -> ReelsPage()
+                3 -> CreatePage(onPublish = { uri, caption ->
                     val saved = savePost(context, uri, caption)
                     if (saved != null) {
                         posts.add(0, saved)
                     }
                 })
-                3 -> ActivityPage()
-                4 -> ProfilePage(posts)
-                5 -> DirectMessagesPage()
+                4 -> ActivityPage()
+                5 -> ProfilePage(posts)
+                6 -> DirectMessagesPage()
             }
         }
     }
 }
 
 
+@Composable
+fun ReelsPage() {
+    val context = LocalContext.current
+     val followPrefs = remember {
+        context.getSharedPreferences("novagram_follows", 0)
+    }
+    val followingUsers = remember {
+        mutableStateListOf<String>().apply {
+            addAll(followPrefs.getStringSet("following_usernames", emptySet<String>()) ?: emptySet<String>())
+        }
+    }
+   val reels = remember {
+        mutableStateListOf<NovaReel>().apply {
+            addAll(loadSavedReels(context))
+        }
+    }
+
+    var selectedReelIndex by remember { mutableIntStateOf(0) }
+    val viewedThisSession = remember { mutableStateListOf<String>() }
+    var pendingReelUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var showReelCaptionDialog by remember { mutableStateOf(false) }
+    var newReelCaption by remember { mutableStateOf("") }
+
+    val videoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            pendingReelUri = uri
+            newReelCaption = ""
+            showReelCaptionDialog = true
+        }
+    }
+
+    if (showReelCaptionDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showReelCaptionDialog = false
+                pendingReelUri = null
+            },
+            title = { Text("\u0627\u0646\u062a\u0634\u0627\u0631 \u0631\u06cc\u0644\u0632") },
+            text = {
+                OutlinedTextField(
+                    value = newReelCaption,
+                    onValueChange = { newReelCaption = it },
+                    label = { Text("\u06a9\u067e\u0634\u0646 \u0631\u06cc\u0644\u0632") },
+                    placeholder = { Text("\u062f\u0631\u0628\u0627\u0631\u0647 \u0627\u06cc\u0646 \u0648\u06cc\u062f\u0626\u0648 \u0628\u0646\u0648\u06cc\u0633...") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingReelUri?.let { uri ->
+                        val saved = saveReel(context, uri, newReelCaption.trim())
+                        if (saved != null) {
+                            reels.add(0, saved)
+                            selectedReelIndex = 0
+                        }
+                    }
+                    showReelCaptionDialog = false
+                    pendingReelUri = null
+                }) {
+                    Text("\u0627\u0646\u062a\u0634\u0627\u0631")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showReelCaptionDialog = false
+                    pendingReelUri = null
+                }) {
+                    Text("\u0627\u0646\u0635\u0631\u0627\u0641")
+                }
+            }
+        )
+    }
+    Box(
+        Modifier.fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(reels.size) {
+                var dragDistance = 0f
+                androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                    onVerticalDrag = { _, amount ->
+                        dragDistance += amount
+                    },
+                    onDragEnd = {
+                        if (dragDistance < -80f && selectedReelIndex < reels.lastIndex) {
+                            selectedReelIndex++
+                        } else if (dragDistance > 80f && selectedReelIndex > 0) {
+                            selectedReelIndex--
+                        }
+                        dragDistance = 0f
+                    },
+                    onDragCancel = {
+                        dragDistance = 0f
+                    }
+                )
+            }
+    ) {
+        if (reels.isNotEmpty()) {
+            val currentReel = reels[selectedReelIndex.coerceIn(0, reels.lastIndex)]
+            val viewPrefs = remember {
+                context.getSharedPreferences("novagram_reel_views", 0)
+            }
+            val viewKey = "views_${currentReel.videoPath.hashCode()}"
+            var viewCount by remember(currentReel.videoPath) {
+                mutableIntStateOf(viewPrefs.getInt(viewKey, 0))
+            }
+
+            LaunchedEffect(currentReel.videoPath) {
+                if (!viewedThisSession.contains(currentReel.videoPath)) {
+                    viewCount += 1
+                    viewPrefs.edit().putInt(viewKey, viewCount).apply()
+                    viewedThisSession.add(currentReel.videoPath)
+                }
+            }
+
+            val likePrefs = remember {
+                context.getSharedPreferences("novagram_reel_likes", 0)
+            }
+            val likeKey = "reel_${currentReel.videoPath.hashCode()}"
+            var isLiked by remember(currentReel.videoPath) {
+                mutableStateOf(likePrefs.getBoolean("${likeKey}_liked", false))
+            }
+            var likeCount by remember(currentReel.videoPath) {
+                mutableIntStateOf(likePrefs.getInt("${likeKey}_count", 0))
+            }
+            val commentPrefs = remember {
+                context.getSharedPreferences("novagram_reel_comments", 0)
+            }
+            val commentKey = "comments_${currentReel.videoPath.hashCode()}"
+            var comments by remember(currentReel.videoPath) {
+                mutableStateOf(
+                    commentPrefs.getStringSet(commentKey, emptySet())?.toList() ?: emptyList()
+                )
+            }
+            var commentText by remember { mutableStateOf("") }
+            var showComments by remember { mutableStateOf(false) }
+
+            androidx.compose.ui.viewinterop.AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    android.widget.VideoView(viewContext).apply {
+                        setVideoPath(currentReel.videoPath)
+                        setOnPreparedListener { player ->
+                            player.isLooping = true
+                            player.setVolume(0f, 0f)
+                            start()
+                        }
+                    }
+                },
+                update = { videoView ->
+                    if (videoView.tag != currentReel.videoPath) {
+                        videoView.tag = currentReel.videoPath
+                        videoView.setVideoPath(currentReel.videoPath)
+                        videoView.setOnPreparedListener { player ->
+                            player.isLooping = true
+                            player.setVolume(0f, 0f)
+                            start()
+                        }
+                    }
+                }
+            )
+
+            Column(
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                IconButton(
+                    onClick = {
+                        isLiked = !isLiked
+                        likeCount = (likeCount + if (isLiked) 1 else -1).coerceAtLeast(0)
+                        likePrefs.edit()
+                            .putBoolean("${likeKey}_liked", isLiked)
+                            .putInt("${likeKey}_count", likeCount)
+                            .apply()
+                    }
+                ) {
+                    Icon(
+                        if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = "\u0644\u0627\u06cc\u06a9",
+                        tint = if (isLiked) Color.Red else Color.White,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+                Text(
+                    likeCount.toString(),
+                    color = Color.White,
+                    fontSize = 13.sp
+                )
+            }
+
+            Column(
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, top = 100.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                IconButton(onClick = { showComments = true }) {
+                    Icon(
+                        Icons.Default.ChatBubbleOutline,
+                        contentDescription = "\u0646\u0638\u0631\u0627\u062a",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Text(comments.size.toString(), color = Color.White, fontSize = 13.sp)
+            }
+
+            Column(
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, top = 150.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    Icons.Default.Visibility,
+                    contentDescription = "\u0628\u0627\u0632\u062f\u06cc\u062f",
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
+                Text(
+                    viewCount.toString(),
+                    color = Color.White,
+                    fontSize = 13.sp
+                )
+            }
+
+            Column(
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, top = 190.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                IconButton(
+                    onClick = {
+                        val shareIntent = android.content.Intent(
+                            android.content.Intent.ACTION_SEND
+                        ).apply {
+                            type = "video/*"
+                            putExtra(
+                                android.content.Intent.EXTRA_TEXT,
+                                "NOVAGRAM - \u0631\u06cc\u0644\u0632"
+                            )
+                            putExtra(
+                                android.content.Intent.EXTRA_STREAM,
+                                android.net.Uri.fromFile(java.io.File(currentReel.videoPath))
+                            )
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(
+                            android.content.Intent.createChooser(
+                                shareIntent,
+                                "\u0627\u0634\u062a\u0631\u0627\u06a9 \u0631\u06cc\u0644\u0632"
+                            )
+                        )
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.Share,
+                        contentDescription = "\u0627\u0634\u062a\u0631\u0627\u06a9",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Text(
+                    "\u0627\u0634\u062a\u0631\u0627\u06a9",
+                    color = Color.White,
+                    fontSize = 11.sp
+                )
+            }
+
+            Column(
+                Modifier.align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))
+                        )
+                    )
+                    .padding(20.dp)
+            ) {
+                Text(
+                    "NOVAGRAM",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        currentReel.username,
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (currentReel.username != "pouya_creator") {
+                        Spacer(Modifier.width(10.dp))
+                        OutlinedButton(
+                            onClick = {
+                                if (followingUsers.contains(currentReel.username)) {
+                                    followingUsers.remove(currentReel.username)
+                                } else {
+                                    followingUsers.add(currentReel.username)
+                                }
+                                followPrefs.edit()
+                                    .putStringSet("following_usernames", followingUsers.toSet())
+                                    .apply()
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                if (followingUsers.contains(currentReel.username))
+                                    "\u062f\u0646\u0628\u0627\u0644\u200c\u0634\u062f\u0647"
+                                else
+                                    "\u062f\u0646\u0628\u0627\u0644\u200c\u06a9\u0631\u062f\u0646",
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+                if (currentReel.caption.isNotBlank()) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        currentReel.caption,
+                        color = Color.White,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        } else {
+            Column(
+                Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    Icons.Default.PlayCircleOutline,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(72.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "\u0647\u0646\u0648\u0632 \u0631\u06cc\u0644\u0632\u06cc \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f",
+                    color = Color.White,
+                    fontSize = 16.sp
+                )
+            }
+        }
+
+        if (showComments) {
+            AlertDialog(
+                onDismissRequest = { showComments = false },
+                title = { Text("\u0646\u0638\u0631\u0627\u062a") },
+                text = {
+                    Column {
+                        if (comments.isEmpty()) {
+                            Text("\u0647\u0646\u0648\u0632 \u0646\u0638\u0631\u06cc \u0646\u0648\u0634\u062a\u0647 \u0646\u0634\u062f\u0647")
+                        } else {
+                            LazyColumn(Modifier.heightIn(max = 220.dp)) {
+                                items(comments) { comment ->
+                                    Text(comment, Modifier.padding(vertical = 6.dp))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = commentText,
+                            onValueChange = { commentText = it },
+                            label = { Text("\u0646\u0648\u0634\u062a\u0646 \u0646\u0638\u0631...") },
+                            singleLine = true
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val value = commentText.trim()
+                            if (value.isNotEmpty()) {
+                                comments = comments + value
+                                commentPrefs.edit()
+                                    .putStringSet(commentKey, comments.toSet())
+                                    .apply()
+                                commentText = ""
+                            }
+                        }
+                    ) {
+                        Text("\u0627\u0631\u0633\u0627\u0644")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showComments = false }) {
+                        Text("\u0628\u0633\u062a\u0646")
+                    }
+                }
+            )
+        }
+
+        Button(
+            onClick = {
+                videoPicker.launch(
+                    PickVisualMediaRequest(
+                        ActivityResultContracts.PickVisualMedia.VideoOnly
+                    )
+                )
+            },
+            modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Text(" \u0627\u0641\u0632\u0648\u062f\u0646 \u0631\u06cc\u0644\u0632")
+        }
+    }
+}
+data class NovaReel(
+    val videoPath: String,
+    val timestamp: Long,
+    val username: String = "pouya_creator",
+    val caption: String = ""
+)
+
+private fun loadSavedReels(context: android.content.Context): List<NovaReel> {
+    val result = mutableListOf<NovaReel>()
+    val raw = context.getSharedPreferences("novagram_reels", 0)
+        .getString("reels", "[]") ?: "[]"
+
+    try {
+        val array = org.json.JSONArray(raw)
+        for (i in 0 until array.length()) {
+            val item = array.getJSONObject(i)
+            val path = item.getString("videoPath")
+            if (java.io.File(path).exists()) {
+                result.add(
+                    NovaReel(
+                        path,
+                        item.optLong("timestamp", 0L),
+                        item.optString("username", "pouya_creator"),
+                        item.optString("caption", "")
+                    )
+                )
+            }
+        }
+    } catch (_: Exception) {
+    }
+    return result
+}
+
+private fun saveReel(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    caption: String
+): NovaReel? {
+    return try {
+        val directory = java.io.File(context.filesDir, "novagram_reels")
+        if (!directory.exists()) directory.mkdirs()
+
+        val extension = when (context.contentResolver.getType(uri)) {
+            "video/webm" -> "webm"
+            "video/quicktime" -> "mov"
+            "video/3gpp" -> "3gp"
+            else -> "mp4"
+        }
+
+        val timestamp = System.currentTimeMillis()
+        val file = java.io.File(directory, "reel_$timestamp.$extension")
+
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            java.io.FileOutputStream(file).use { output ->
+                input.copyTo(output)
+            }
+        } ?: return null
+
+        val reel = NovaReel(
+            file.absolutePath,
+            timestamp,
+            "pouya_creator",
+            caption
+        )
+        val allReels = loadSavedReels(context).toMutableList()
+        allReels.add(0, reel)
+
+        val array = org.json.JSONArray()
+        allReels.forEach {
+            val item = org.json.JSONObject()
+            item.put("videoPath", it.videoPath)
+            item.put("timestamp", it.timestamp)
+            item.put("username", it.username)
+            item.put("caption", it.caption)
+            array.put(item)
+        }
+
+        context.getSharedPreferences("novagram_reels", 0)
+            .edit()
+            .putString("reels", array.toString())
+            .apply()
+
+        reel
+    } catch (_: Exception) {
+        null
+    }
+}
 data class NovaPost(
     val username: String,
     val imagePath: String,
@@ -250,6 +743,10 @@ fun HomePage(posts: List<NovaPost>) {
 @Composable
 fun UserPostCard(post: NovaPost) {
     val context = LocalContext.current
+    val savedPrefs = remember { context.getSharedPreferences("novagram_saved_posts", 0) }
+    var isSaved by remember(post.imagePath) {
+        mutableStateOf(savedPrefs.getStringSet("saved_paths", emptySet())?.contains(post.imagePath) == true)
+    }
     val prefs = remember(post.imagePath) {
         context.getSharedPreferences("novagram_likes", 0)
     }
@@ -282,12 +779,12 @@ fun UserPostCard(post: NovaPost) {
         ) {
             Text(post.username, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.MoreVert, contentDescription = "Ø¨ÛŒØ´ØªØ±")
+            Icon(Icons.Default.MoreVert, contentDescription = "بیشتر")
         }
 
         AsyncImage(
             model = java.io.File(post.imagePath),
-            contentDescription = "ØªØµÙˆÛŒØ± Ù¾Ø³Øª",
+            contentDescription = "تصویر پست",
             modifier = Modifier.fillMaxWidth().height(300.dp),
             contentScale = ContentScale.Crop
         )
@@ -298,7 +795,7 @@ fun UserPostCard(post: NovaPost) {
         ) {
             IconButton(onClick = {
                 liked = !liked
-                if (liked) recordActivity(context, "Ù¾Ø³Øª @${post.username} Ø±Ø§ Ù¾Ø³Ù†Ø¯ÛŒØ¯ÛŒ")
+                if (liked) recordActivity(context, "پست @${post.username} را پسندیدی")
                 likes = (likes + if (liked) 1 else -1).coerceAtLeast(0)
                 prefs.edit()
                     .putBoolean(likeKey, liked)
@@ -307,26 +804,45 @@ fun UserPostCard(post: NovaPost) {
             }) {
                 Icon(
                     if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = "Ù¾Ø³Ù†Ø¯ÛŒØ¯Ù†",
+                    contentDescription = "پسندیدن",
                     tint = if (liked) Color.Red else Color.DarkGray
                 )
             }
 
             IconButton(onClick = {}) {
-                Icon(Icons.Default.ChatBubbleOutline, contentDescription = "Ø¯ÛŒØ¯Ú¯Ø§Ù‡â€ŒÙ‡Ø§")
+                Icon(Icons.Default.ChatBubbleOutline, contentDescription = "دیدگاه‌ها")
             }
 
             IconButton(onClick = {}) {
-                Icon(Icons.Default.Send, contentDescription = "Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ")
+                Icon(Icons.Default.Send, contentDescription = "اشتراک‌گذاری")
             }
         }
 
         Text(
-            "$likes Ù¾Ø³Ù†Ø¯",
+            "$likes پسند",
             Modifier.padding(horizontal = 14.dp),
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
         )
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            IconButton(onClick = {
+                isSaved = !isSaved
+                val paths = savedPrefs.getStringSet("saved_paths", emptySet())?.toMutableSet()
+                    ?: mutableSetOf()
+                if (isSaved) paths.add(post.imagePath) else paths.remove(post.imagePath)
+                savedPrefs.edit().putStringSet("saved_paths", paths).apply()
+            }) {
+                Icon(
+                    if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                    contentDescription = null,
+                    tint = if (isSaved) NovaBlue else Color.DarkGray
+                )
+            }
+        }
 
         if (post.caption.isNotBlank()) {
             Text(
@@ -339,7 +855,7 @@ fun UserPostCard(post: NovaPost) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                Text("Ù†Ø¸Ø±Ø§Øª", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("نظرات", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 comments.forEach { comment ->
                     Text(
                         comment,
@@ -359,7 +875,7 @@ fun UserPostCard(post: NovaPost) {
                 onValueChange = { commentDraft = it },
                 textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Ù†Ø¸Ø±Øª Ø±Ùˆ Ø¨Ù†ÙˆÛŒØ³...") },
+                placeholder = { Text("نظرت رو بنویس...") },
                 singleLine = true
             )
 
@@ -369,7 +885,7 @@ fun UserPostCard(post: NovaPost) {
                     val newComment = commentDraft.trim()
                     if (newComment.isNotEmpty()) {
                         comments.add(newComment)
-                        recordActivity(context, "Ø¨Ø±Ø§ÛŒ Ù¾Ø³Øª @${post.username} Ø¯ÛŒØ¯Ú¯Ø§Ù‡ Ú¯Ø°Ø§Ø´ØªÛŒ")
+                        recordActivity(context, "برای پست @${post.username} دیدگاه گذاشتی")
                         prefs.edit()
                             .putStringSet(commentsKey, comments.toSet())
                             .apply()
@@ -377,7 +893,7 @@ fun UserPostCard(post: NovaPost) {
                     }
                 }
             ) {
-                Icon(Icons.Default.Send, contentDescription = "Ø§Ø±Ø³Ø§Ù„ Ø¯ÛŒØ¯Ú¯Ø§Ù‡", tint = NovaBlue)
+                Icon(Icons.Default.Send, contentDescription = "ارسال دیدگاه", tint = NovaBlue)
             }
         }
     }
@@ -400,9 +916,7 @@ fun StoriesSection() {
                         .remove("own_story_time")
                         .apply()
                     null
-                } else {
-                    savedPath
-                }
+                } else savedPath
             }
         )
     }
@@ -417,9 +931,7 @@ fun StoriesSection() {
             val remaining = 86_400_000L -
                 (System.currentTimeMillis() - ownStoryTimestamp)
 
-            if (remaining > 0L) {
-                kotlinx.coroutines.delay(remaining)
-            }
+            if (remaining > 0L) kotlinx.coroutines.delay(remaining)
 
             if (ownStoryPath == pathToExpire) {
                 java.io.File(pathToExpire).delete()
@@ -432,13 +944,22 @@ fun StoriesSection() {
             }
         }
     }
+
     val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
     var selectedStory by remember { mutableIntStateOf(-1) }
-    val storyProgress = remember { androidx.compose.animation.core.Animatable(0f) }
     var isStoryPaused by remember { mutableStateOf(false) }
+    var progressStory by remember { mutableIntStateOf(-1) }
+    val storyProgress = remember {
+        androidx.compose.animation.core.Animatable(0f)
+    }
 
     LaunchedEffect(selectedStory, isStoryPaused) {
         if (selectedStory >= 0 && !isStoryPaused) {
+            if (progressStory != selectedStory) {
+                storyProgress.snapTo(0f)
+                progressStory = selectedStory
+            }
+
             val remainingDuration =
                 ((1f - storyProgress.value) * 5000).toInt().coerceAtLeast(1)
 
@@ -449,14 +970,16 @@ fun StoriesSection() {
                 )
             )
 
-            if (selectedStory < stories.lastIndex) {
-                selectedStory++
-            } else {
-                selectedStory = -1
+            if (selectedStory >= 0 && !isStoryPaused) {
+                if (selectedStory < stories.lastIndex) {
+                    selectedStory++
+                } else {
+                    selectedStory = -1
+                    progressStory = -1
+                }
             }
         }
     }
-
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -480,6 +1003,7 @@ fun StoriesSection() {
                 if (file.exists() && file.length() > 0) {
                     ownStoryPath = file.absolutePath
                     ownStoryTimestamp = System.currentTimeMillis()
+
                     prefs.edit()
                         .putString("own_story_path", ownStoryPath)
                         .putLong("own_story_time", ownStoryTimestamp)
@@ -488,7 +1012,7 @@ fun StoriesSection() {
             } catch (e: Exception) {
                 android.widget.Toast.makeText(
                     context,
-                    "ذخیره استوری انجام نشد.",
+                    "ذخیره داستان انجام نشد.",
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
             }
@@ -496,17 +1020,21 @@ fun StoriesSection() {
     }
 
     Column(
-        Modifier.fillMaxWidth().background(Color.White).padding(vertical = 14.dp)
+        Modifier.fillMaxWidth()
+            .background(Color.White)
+            .padding(vertical = 14.dp)
     ) {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(stories) { name ->
+                val isOwnStory = name == "داستان من"
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clickable {
-                        if (name == "داستان من") {
+                        if (isOwnStory) {
                             if (ownStoryPath != null) {
                                 selectedStory = 0
                             } else {
@@ -530,20 +1058,20 @@ fun StoriesSection() {
                             .padding(3.dp)
                             .background(Color.White, CircleShape)
                             .padding(3.dp)
-                            .background(Color(0xFFE9EDFA), CircleShape),
+                            .clip(CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (name == "داستان من" && ownStoryPath != null) {
+                        if (isOwnStory && ownStoryPath != null) {
                             AsyncImage(
                                 model = java.io.File(ownStoryPath!!),
-                                contentDescription = "استوری من",
+                                contentDescription = "عکس داستان من",
                                 modifier = Modifier.fillMaxSize()
-                                    .background(Color.White, CircleShape),
+                                    .clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
                         } else {
                             Text(
-                                if (name == "داستان من") "+" else name.take(1).uppercase(),
+                                if (isOwnStory) "+" else name.take(1).uppercase(),
                                 fontWeight = FontWeight.Bold,
                                 color = NovaBlue
                             )
@@ -554,13 +1082,12 @@ fun StoriesSection() {
 
                     Text(
                         name,
-                        fontSize = 11.sp,
-
+                        fontSize = 11.sp
                     )
 
-                    if (name == "داستان من") {
+                    if (isOwnStory && ownStoryPath == null) {
                         Text(
-                            "＋ افزودن",
+                            "افزودن",
                             color = NovaBlue,
                             fontSize = 10.sp,
                             modifier = Modifier.clickable {
@@ -579,24 +1106,29 @@ fun StoriesSection() {
 
     if (selectedStory >= 0) {
         androidx.compose.ui.window.Dialog(
-            onDismissRequest = { selectedStory = -1 },
+            onDismissRequest = {
+                selectedStory = -1
+                progressStory = -1
+                isStoryPaused = false
+            },
             properties = androidx.compose.ui.window.DialogProperties(
                 usePlatformDefaultWidth = false
             )
         ) {
             Box(
-                Modifier.fillMaxSize().background(Color(0xFF090914))
+                Modifier.fillMaxSize()
+                    .background(Color(0xFF090914))
             ) {
                 if (selectedStory == 0 && ownStoryPath != null) {
                     AsyncImage(
                         model = java.io.File(ownStoryPath!!),
-                        contentDescription = "استوری من",
+                        contentDescription = "داستان من",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
                 } else {
                     Text(
-                        "استوری آزمایشی ${stories[selectedStory]}",
+                        "داستان آزمایشی ${stories[selectedStory]}",
                         modifier = Modifier.align(Alignment.Center),
                         color = Color.White,
                         fontSize = 22.sp
@@ -604,13 +1136,15 @@ fun StoriesSection() {
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                    Modifier.fillMaxWidth()
+                        .align(Alignment.TopCenter)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     stories.forEachIndexed { index, _ ->
                         Box(
-                            Modifier.weight(1f).height(3.dp)
+                            Modifier.weight(1f)
+                                .height(3.dp)
                                 .background(Color.DarkGray, RoundedCornerShape(8.dp))
                         ) {
                             val fraction = when {
@@ -629,7 +1163,8 @@ fun StoriesSection() {
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                    Modifier.fillMaxWidth()
+                        .align(Alignment.TopCenter)
                         .padding(top = 22.dp, start = 16.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -639,7 +1174,11 @@ fun StoriesSection() {
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { selectedStory = -1 }) {
+                    IconButton(onClick = {
+                        selectedStory = -1
+                        progressStory = -1
+                        isStoryPaused = false
+                    }) {
                         Icon(
                             Icons.Default.Close,
                             contentDescription = "بستن",
@@ -671,6 +1210,7 @@ fun StoriesSection() {
                                             selectedStory++
                                         } else {
                                             selectedStory = -1
+                                            progressStory = -1
                                         }
                                     }
                                 }
@@ -681,7 +1221,6 @@ fun StoriesSection() {
         }
     }
 }
-@Composable
 fun PostCard(username: String) {
     var liked by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
@@ -703,7 +1242,7 @@ fun PostCard(username: String) {
             Spacer(Modifier.width(10.dp))
             Text(username, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.MoreVert, contentDescription = "Ø¨ÛŒØ´ØªØ±")
+            Icon(Icons.Default.MoreVert, contentDescription = "بیشتر")
         }
 
         Box(
@@ -730,25 +1269,25 @@ fun PostCard(username: String) {
             }) {
                 Icon(
                     if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    "Ù¾Ø³Ù†Ø¯ÛŒØ¯Ù†", tint = if (liked) Color.Red else Color.DarkGray
+                    "پسندیدن", tint = if (liked) Color.Red else Color.DarkGray
                 )
             }
             IconButton(onClick = {}) {
-                Icon(Icons.Default.ChatBubbleOutline, "Ù†Ø¸Ø±")
+                Icon(Icons.Default.ChatBubbleOutline, "نظر")
             }
             IconButton(onClick = {}) {
-                Icon(Icons.Default.Send, "Ø§Ø´ØªØ±Ø§Ú©â€ŒÚ¯Ø°Ø§Ø±ÛŒ")
+                Icon(Icons.Default.Send, "اشتراک‌گذاری")
             }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { saved = !saved }) {
                 Icon(
                     if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    "Ø°Ø®ÛŒØ±Ù‡", tint = if (saved) NovaBlue else Color.DarkGray
+                    "ذخیره", tint = if (saved) NovaBlue else Color.DarkGray
                 )
             }
         }
-        Text("$likes Ù¾Ø³Ù†Ø¯", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Text("ÛŒÚ© Ø±ÙˆØ² Ø²ÛŒØ¨Ø§ Ø¨Ø§ Ù†ÙˆØ§Ú¯Ø±Ø§Ù…!", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
+        Text("$likes پسند", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("یک روز زیبا با نواگرام!", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
     }
 }
 
@@ -766,17 +1305,36 @@ fun SearchPage() {
     var query by remember { mutableStateOf("") }
 
     val allUsers = listOf(
-        "pouya_creator" to "Ù¾ÙˆÛŒØ§",
+        "pouya_creator" to "پویا",
         "novagram_official" to "NOVAGRAM",
-        "sara" to "Ø³Ø§Ø±Ø§",
-        "armin" to "Ø¢Ø±Ù…ÛŒÙ†",
-        "niloofar" to "Ù†ÛŒÙ„ÙˆÙØ±",
-        "reza" to "Ø±Ø¶Ø§",
-        "maryam" to "Ù…Ø±ÛŒÙ…",
-        "daily_world" to "Ø¯Ù†ÛŒØ§ÛŒ Ø±ÙˆØ²Ø§Ù†Ù‡",
-        "travel_life" to "Ø²Ù†Ø¯Ú¯ÛŒ Ùˆ Ø³ÙØ±",
-        "art_zone" to "Ø¯Ù†ÛŒØ§ÛŒ Ù‡Ù†Ø±"
+        "sara" to "سارا",
+        "armin" to "آرمین",
+        "niloofar" to "نیلوفر",
+        "reza" to "رضا",
+        "maryam" to "مریم",
+        "daily_world" to "دنیای روزانه",
+        "travel_life" to "زندگی و سفر",
+        "art_zone" to "دنیای هنر"
     )
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            IconButton(onClick = {
+                isSaved = !isSaved
+                val paths = savedPrefs.getStringSet("saved_paths", emptySet())?.toMutableSet()
+                    ?: mutableSetOf()
+                if (isSaved) paths.add(post.imagePath) else paths.remove(post.imagePath)
+                savedPrefs.edit().putStringSet("saved_paths", paths).apply()
+            }) {
+                Icon(
+                    if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                    contentDescription = null,
+                    tint = if (isSaved) NovaBlue else Color.DarkGray
+                )
+            }
+        }
 
     val visibleUsers = if (query.isBlank()) {
         allUsers
@@ -791,7 +1349,7 @@ fun SearchPage() {
         Modifier.fillMaxSize().padding(18.dp)
     ) {
         Text(
-            "Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ",
+            "جست‌وجو",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
@@ -803,14 +1361,14 @@ fun SearchPage() {
             onValueChange = { query = it },
                 textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Ù†Ø§Ù… ÛŒØ§ Ù†Ø§Ù… Ú©Ø§Ø±Ø¨Ø±ÛŒ Ø±Ø§ Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ Ú©Ù†...") },
+            placeholder = { Text("نام یا نام کاربری را جست‌وجو کن...") },
             singleLine = true
         )
 
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "Ø¯Ù†Ø¨Ø§Ù„â€ŒØ´Ø¯Ù‡â€ŒÙ‡Ø§: ${following.size}",
+            "دنبال‌شده‌ها: ${following.size}",
             color = NovaBlue,
             fontWeight = FontWeight.Bold
         )
@@ -818,7 +1376,7 @@ fun SearchPage() {
         Spacer(Modifier.height(12.dp))
 
         if (visibleUsers.isEmpty()) {
-            Text("Ú©Ø§Ø±Ø¨Ø±ÛŒ Ø¨Ø§ Ø§ÛŒÙ† Ù…Ø´Ø®ØµØ§Øª Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.", color = Color.Gray)
+            Text("کاربری با این مشخصات پیدا نشد.", color = Color.Gray)
         } else {
             visibleUsers.forEach { user ->
                 val isFollowing = user.first in following
@@ -855,7 +1413,7 @@ fun SearchPage() {
                     Button(
                         onClick = {
                             if (!isFollowing) {
-                                recordActivity(context, "@${user.first} Ø±Ø§ Ø¯Ù†Ø¨Ø§Ù„ Ú©Ø±Ø¯ÛŒ")
+                                recordActivity(context, "@${user.first} را دنبال کردی")
                             }
                             if (isFollowing) {
                                 following.remove(user.first)
@@ -867,7 +1425,7 @@ fun SearchPage() {
                                 .apply()
                         }
                     ) {
-                        Text(if (isFollowing) "Ø¯Ù†Ø¨Ø§Ù„ Ù…ÛŒâ€ŒÚ©Ù†ÛŒ" else "Ø¯Ù†Ø¨Ø§Ù„ Ú©Ø±Ø¯Ù†")
+                        Text(if (isFollowing) "دنبال می‌کنی" else "دنبال کردن")
                     }
                 }
             }
@@ -892,7 +1450,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "Ø³Ø§Ø®Øª Ù¾Ø³Øª Ø¬Ø¯ÛŒØ¯",
+            "ساخت پست جدید",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
@@ -902,7 +1460,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         if (selectedImage != null) {
             AsyncImage(
                 model = selectedImage,
-                contentDescription = "Ø¹Ú©Ø³ Ø§Ù†ØªØ®Ø§Ø¨ Ø´Ø¯Ù‡",
+                contentDescription = "عکس انتخاب شده",
                 modifier = Modifier.fillMaxWidth().height(260.dp),
                 contentScale = ContentScale.Crop
             )
@@ -927,7 +1485,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
                         modifier = Modifier.size(60.dp)
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text("Ù‡Ù†ÙˆØ² Ø¹Ú©Ø³ÛŒ Ø§Ù†ØªØ®Ø§Ø¨ Ù†Ú©Ø±Ø¯ÛŒ")
+                    Text("هنوز عکسی انتخاب نکردی")
                 }
             }
         }
@@ -946,7 +1504,7 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         ) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (selectedImage == null) "Ø§Ù†ØªØ®Ø§Ø¨ Ø¹Ú©Ø³ Ø§Ø² Ú¯Ø§Ù„Ø±ÛŒ" else "ØªØºÛŒÛŒØ± Ø¹Ú©Ø³")
+            Text(if (selectedImage == null) "انتخاب عکس از گالری" else "تغییر عکس")
         }
 
         Spacer(Modifier.height(18.dp))
@@ -959,8 +1517,8 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
                 textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
-            label = { Text("Ú©Ù¾Ø´Ù† Ù¾Ø³Øª") },
-            placeholder = { Text("Ø¯Ø±Ø¨Ø§Ø±Ù‡ Ø¹Ú©Ø³Øª Ø¨Ù†ÙˆÛŒØ³...") },
+            label = { Text("توضیحات پست") },
+            placeholder = { Text("درباره عکست بنویس...") },
             minLines = 3
         )
 
@@ -969,12 +1527,12 @@ fun CreatePage(onPublish: (android.net.Uri, String) -> Unit) {
         Button(
             onClick = {
                 selectedImage?.let { onPublish(it, caption) }
-                publishMessage = "Ù¾Ø³Øª Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø°Ø®ÛŒØ±Ù‡ Ø´Ø¯."
+                publishMessage = "پست با موفقیت ذخیره شد."
             },
             enabled = selectedImage != null,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Ø¢Ù…Ø§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Ù¾Ø³Øª")
+            Text("آماده‌سازی پست")
         }
 
         if (publishMessage.isNotEmpty()) {
@@ -1030,21 +1588,21 @@ fun ActivityPage() {
 
     val notifications = remember {
         listOf(
-            DemoNotification("n1", "sara", "Ø³", "Ù¾Ø³ØªØª Ø±Ø§ Ù¾Ø³Ù†Ø¯ÛŒØ¯.", "Û² Ø¯Ù‚ÛŒÙ‚Ù‡ Ù¾ÛŒØ´", "Ù„Ø§ÛŒÚ©"),
-            DemoNotification("n2", "reza", "Ø±", "Ø¨Ø±Ø§ÛŒ Ù¾Ø³ØªØª Ø¯ÛŒØ¯Ú¯Ø§Ù‡ Ú¯Ø°Ø§Ø´Øª.", "Û±Ûµ Ø¯Ù‚ÛŒÙ‚Ù‡ Ù¾ÛŒØ´", "Ø¯ÛŒØ¯Ú¯Ø§Ù‡"),
-            DemoNotification("n3", "niloofar", "Ù†", "Ø´Ø±ÙˆØ¹ Ø¨Ù‡ Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ø±Ø¯Ù†Øª Ú©Ø±Ø¯.", "Û± Ø³Ø§Ø¹Øª Ù¾ÛŒØ´", "Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ø±Ø¯Ù†", true),
-            DemoNotification("n4", "armin", "Ø¢", "ØªÙˆ Ø±Ø§ Ø¯Ø± ÛŒÚ© Ù¾Ø³Øª Ù†Ø§Ù… Ø¨Ø±Ø¯.", "Û³ Ø³Ø§Ø¹Øª Ù¾ÛŒØ´", "Ù…Ù†Ø´Ù†"),
-            DemoNotification("n5", "maryam", "Ù…", "Ø´Ø±ÙˆØ¹ Ø¨Ù‡ Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ø±Ø¯Ù†Øª Ú©Ø±Ø¯.", "Ø¯ÛŒØ±ÙˆØ²", "Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ø±Ø¯Ù†", true)
+            DemoNotification("n1", "sara", "س", "پستت را پسندید.", "۲ دقیقه پیش", "پسندیدن"),
+            DemoNotification("n2", "reza", "ر", "برای پستت دیدگاه گذاشت.", "۱۵ دقیقه پیش", "دیدگاه"),
+            DemoNotification("n3", "niloofar", "ن", "شروع به دنبال‌کردنت کرد.", "۱ ساعت پیش", "دنبال‌کردن", true),
+            DemoNotification("n4", "armin", "آ", "تو را در یک پست نام برد.", "۳ ساعت پیش", "منشن"),
+            DemoNotification("n5", "maryam", "م", "شروع به دنبال‌کردنت کرد.", "دیروز", "دنبال‌کردن", true)
         )
     }
 
-    var selectedFilter by remember { mutableStateOf("Ù‡Ù…Ù‡") }
+    var selectedFilter by remember { mutableStateOf("همه") }
     var readDemoIds by remember { mutableStateOf(setOf<String>()) }
     var followedUsers by remember { mutableStateOf(setOf<String>()) }
 
-    val filters = listOf("Ù‡Ù…Ù‡", "Ù„Ø§ÛŒÚ©", "Ø¯ÛŒØ¯Ú¯Ø§Ù‡", "Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ø±Ø¯Ù†", "Ù…Ù†Ø´Ù†")
+    val filters = listOf("همه", "پسندیدن", "دیدگاه", "دنبال‌کردن", "منشن")
     val visibleNotifications = notifications.filter {
-        selectedFilter == "Ù‡Ù…Ù‡" || it.type == selectedFilter
+        selectedFilter == "همه" || it.type == selectedFilter
     }
 
     val unreadCount = notifications.count { it.id !in readDemoIds } +
@@ -1063,9 +1621,9 @@ fun ActivityPage() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("فعالیت‌ها", fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(
-                "$unreadCount Ø¬Ø¯ÛŒØ¯",
+                "$unreadCount جدید",
                 color = NovaBlue,
                 fontWeight = FontWeight.Bold
             )
@@ -1101,7 +1659,7 @@ fun ActivityPage() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Ø¬Ø¯ÛŒØ¯ØªØ±ÛŒÙ† Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("جدیدترین اعلان‌ها", fontWeight = FontWeight.Bold, fontSize = 18.sp)
 
                     TextButton(onClick = {
                         readDemoIds = notifications.map { it.id }.toSet()
@@ -1110,7 +1668,7 @@ fun ActivityPage() {
                         readIds.addAll(ids)
                         prefs.edit().putStringSet("read_events", ids).apply()
                     }) {
-                        Text("Ø®ÙˆØ§Ù†Ø¯Ù† Ù‡Ù…Ù‡")
+                        Text("خواندن همه")
                     }
                 }
             }
@@ -1118,7 +1676,7 @@ fun ActivityPage() {
             if (visibleNotifications.isEmpty()) {
                 item {
                     Text(
-                        "Ø§Ø¹Ù„Ø§Ù†ÛŒ Ø¯Ø± Ø§ÛŒÙ† Ø¯Ø³ØªÙ‡ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯.",
+                        "اعلانی در این دسته وجود ندارد.",
                         color = Color.Gray,
                         modifier = Modifier.padding(20.dp)
                     )
@@ -1192,7 +1750,7 @@ fun ActivityPage() {
                                 )
                             ) {
                                 Text(
-                                    if (isFollowing) "Ø¯Ù†Ø¨Ø§Ù„ Ù…ÛŒâ€ŒÚ©Ù†ÛŒ" else "Ø¯Ù†Ø¨Ø§Ù„ Ú©Ø±Ø¯Ù†",
+                                    if (isFollowing) "دنبال می‌کنی" else "دنبال کردن",
                                     fontSize = 12.sp
                                 )
                             }
@@ -1214,7 +1772,7 @@ fun ActivityPage() {
             if (events.isNotEmpty()) {
                 item {
                     Text(
-                        "ÙØ¹Ø§Ù„ÛŒØªâ€ŒÙ‡Ø§ÛŒ Ø­Ø³Ø§Ø¨ ØªÙˆ",
+                        "فعالیت‌های حساب تو",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(16.dp)
@@ -1233,7 +1791,7 @@ fun ActivityPage() {
                             Text(event.substringAfter("|", event))
                         },
                         supportingContent = {
-                            Text(if (isRead) "Ø®ÙˆØ§Ù†Ø¯Ù‡â€ŒØ´Ø¯Ù‡" else "Ø¬Ø¯ÛŒØ¯")
+                            Text(if (isRead) "خوانده‌شده" else "جدید")
                         },
                         leadingContent = {
                             Icon(
@@ -1248,7 +1806,7 @@ fun ActivityPage() {
 
             item {
                 Text(
-                    "Ø§Ø¹Ù„Ø§Ù†â€ŒÙ‡Ø§ÛŒ Ú©Ø§Ø±Ø¨Ø±Ø§Ù† Ø¨Ø§Ù„Ø§ Ù†Ù…ÙˆÙ†Ù‡ Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒ Ù‡Ø³ØªÙ†Ø¯.",
+                    "اعلان‌های کاربران بالا نمونه آزمایشی هستند.",
                     color = Color.Gray,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(16.dp)
@@ -1260,12 +1818,22 @@ fun ActivityPage() {
 @Composable
 fun ProfilePage(posts: List<NovaPost>) {
     val context = LocalContext.current
+    val savedPrefs = remember { context.getSharedPreferences("novagram_saved_posts", 0) }
+    val savedPaths = remember {
+        mutableStateListOf<String>().apply {
+            addAll(savedPrefs.getStringSet("saved_paths", emptySet()) ?: emptySet())
+        }
+    }
+    var profileTab by remember { mutableStateOf("posts") }
+    var playingProfileReel by remember { mutableStateOf<NovaReel?>(null) }
+    val profileReels = remember { loadSavedReels(context) }
+    val visiblePosts = if (profileTab == "saved") posts.filter { savedPaths.contains(it.imagePath) } else posts
     val prefs = remember {
         context.getSharedPreferences("novagram_profile", 0)
     }
 
     var displayName by remember {
-        mutableStateOf(prefs.getString("display_name", "Ù¾ÙˆÛŒØ§") ?: "Ù¾ÙˆÛŒØ§")
+        mutableStateOf(prefs.getString("display_name", "پویا") ?: "پویا")
     }
     var bio by remember {
         mutableStateOf(prefs.getString("bio", "") ?: "")
@@ -1318,7 +1886,7 @@ fun ProfilePage(posts: List<NovaPost>) {
             if (avatarPath != null && java.io.File(avatarPath!!).exists()) {
                 AsyncImage(
                     model = java.io.File(avatarPath!!),
-                    contentDescription = "Ø¹Ú©Ø³ Ù¾Ø±ÙˆÙØ§ÛŒÙ„",
+                    contentDescription = "عکس پروفایل",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -1347,9 +1915,9 @@ fun ProfilePage(posts: List<NovaPost>) {
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            ProfileStat(posts.size.toString(), "Ù¾Ø³Øª")
-            ProfileStat("120", "Ø¯Ù†Ø¨Ø§Ù„â€ŒÚ©Ù†Ù†Ø¯Ù‡")
-            ProfileStat("85", "Ø¯Ù†Ø¨Ø§Ù„â€ŒØ´ÙˆÙ†Ø¯Ù‡")
+            ProfileStat(posts.size.toString(), "پست")
+            ProfileStat("120", "دنبال‌کننده")
+            ProfileStat("85", "دنبال‌شونده")
         }
 
         Spacer(Modifier.height(24.dp))
@@ -1358,7 +1926,7 @@ fun ProfilePage(posts: List<NovaPost>) {
             onClick = { editing = !editing },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (editing) "Ø¨Ø³ØªÙ† ÙˆÛŒØ±Ø§ÛŒØ´" else "ÙˆÛŒØ±Ø§ÛŒØ´ Ù¾Ø±ÙˆÙØ§ÛŒÙ„")
+            Text(if (editing) "بستن ویرایش" else "ویرایش پروفایل")
         }
 
         if (editing) {
@@ -1369,7 +1937,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 onValueChange = { displayName = it },
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
-                label = { Text("Ù†Ø§Ù… Ù†Ù…Ø§ÛŒØ´ÛŒ") },
+                label = { Text("نام نمایشی") },
                 singleLine = true
             )
 
@@ -1380,7 +1948,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 onValueChange = { bio = it },
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
-                label = { Text("Ø¨ÛŒÙˆÚ¯Ø±Ø§ÙÛŒ") },
+                label = { Text("بیوگرافی") },
                 maxLines = 3
             )
 
@@ -1396,7 +1964,7 @@ fun ProfilePage(posts: List<NovaPost>) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Ø§Ù†ØªØ®Ø§Ø¨ Ø¹Ú©Ø³ Ù¾Ø±ÙˆÙØ§ÛŒÙ„")
+                Text("انتخاب عکس پروفایل")
             }
 
             Spacer(Modifier.height(10.dp))
@@ -1411,17 +1979,93 @@ fun ProfilePage(posts: List<NovaPost>) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Ø°Ø®ÛŒØ±Ù‡ ØªØºÛŒÛŒØ±Ø§Øª")
+                Text("ذخیره تغییرات")
             }
         }
 
         Spacer(Modifier.height(20.dp))
 
-        if (posts.isEmpty()) {
-            Text("Ù‡Ù†ÙˆØ² Ù¾Ø³ØªÛŒ Ù…Ù†ØªØ´Ø± Ù†Ú©Ø±Ø¯Ù‡â€ŒØ§ÛŒ.", color = Color.Gray)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Button(onClick = { profileTab = "posts" }, modifier = Modifier.weight(1f)) {
+                Text("\u067e\u0633\u062a\u200c\u0647\u0627")
+            }
+            Button(onClick = { profileTab = "saved" }, modifier = Modifier.weight(1f)) {
+                Text("\u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647")
+            }
+            Button(onClick = { profileTab = "reels" }, modifier = Modifier.weight(1f)) {
+                Text("\u0631\u06cc\u0644\u0632\u0647\u0627")
+            }
+        }
+
+            
+        if (profileTab == "reels") {
+            if (profileReels.isEmpty()) {
+                Text(
+                    "\u0647\u0646\u0648\u0632 \u0631\u06cc\u0644\u0632\u06cc \u0645\u0646\u062a\u0634\u0631 \u0646\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc.",
+                    color = Color.Gray
+                )
+            } else {
+                val viewPrefs = remember {
+                    context.getSharedPreferences("novagram_reel_views", 0)
+                }
+                val likePrefs = remember {
+                    context.getSharedPreferences("novagram_reel_likes", 0)
+                }
+                val commentPrefs = remember {
+                    context.getSharedPreferences("novagram_reel_comments", 0)
+                }
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxWidth().height(360.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(profileReels.size) { index ->
+                        val reel = profileReels[index]
+                        val hash = reel.videoPath.hashCode()
+                        val views = viewPrefs.getInt("views_$hash", 0)
+                        val likes = likePrefs.getInt("reel_${hash}_count", 0)
+                        val comments = commentPrefs
+                            .getStringSet("comments_$hash", emptySet<String>())
+                            ?.size ?: 0
+
+                        Box(
+                            Modifier.fillMaxWidth()
+                                .height(110.dp)
+                                .background(Color.DarkGray)
+                                .clickable { playingProfileReel = reel },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Row(
+                                Modifier.align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .background(Color.Black.copy(alpha = 0.75f))
+                                    .padding(horizontal = 3.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                Text("\u25b6 $views", color = Color.White, fontSize = 10.sp)
+                                Text("\u2665 $likes", color = Color.White, fontSize = 10.sp)
+                                Text("\u2630 $comments", color = Color.White, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (visiblePosts.isEmpty()) {
+            Text("هنوز پستی منتشر نکرده‌ای.", color = Color.Gray)
         } else {
             Text(
-                "Ù¾Ø³Øªâ€ŒÙ‡Ø§ÛŒ Ù…Ù†",
+                "پست‌های من",
                 modifier = Modifier.fillMaxWidth(),
                 fontWeight = FontWeight.Bold
             )
@@ -1434,10 +2078,10 @@ fun ProfilePage(posts: List<NovaPost>) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                gridItems(posts) { post ->
+                gridItems(visiblePosts) { post ->
                     AsyncImage(
                         model = java.io.File(post.imagePath),
-                        contentDescription = "ØªØµÙˆÛŒØ± Ù¾Ø³Øª",
+                        contentDescription = "تصویر پست",
                         modifier = Modifier.fillMaxWidth().height(110.dp),
                         contentScale = ContentScale.Crop
                     )
@@ -1445,7 +2089,65 @@ fun ProfilePage(posts: List<NovaPost>) {
             }
         }
     }
+
+        if (playingProfileReel != null) {
+            val reel = playingProfileReel!!
+            var profileVideoPaused by remember(reel.videoPath) { mutableStateOf(false) }
+            var profileVideoView by remember(reel.videoPath) { mutableStateOf<android.widget.VideoView?>(null) }
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { playingProfileReel = null },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black).clickable {
+                        profileVideoView?.let { player ->
+                            if (profileVideoPaused) {
+                                player.start()
+                                profileVideoPaused = false
+                            } else {
+                                player.pause()
+                                profileVideoPaused = true
+                            }
+                        }
+                    }
+                ) {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { viewContext ->
+                            android.widget.VideoView(viewContext).apply {
+                                profileVideoView = this
+                                setVideoPath(reel.videoPath)
+                                setOnPreparedListener { player ->
+                                    player.isLooping = true
+                                    player.start()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        onRelease = { player ->
+                            player.stopPlayback()
+                        }
+                    )
+                    if (profileVideoPaused) {
+                        Icon(
+                            Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.align(Alignment.Center).size(64.dp)
+                        )
+                    }
+                    Text(
+                        "\u00d7",
+                        modifier = Modifier.align(Alignment.TopEnd).padding(24.dp)
+                            .clickable { playingProfileReel = null },
+                        color = Color.White,
+                        fontSize = 36.sp
+                    )
+                }
+            }
+        }
+    }
 }
+
 @Composable
 fun ProfileStat(number: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1521,7 +2223,7 @@ fun DirectMessagesPage() {
     ) {
         if (activeUser == null) {
             Text(
-                "Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ÛŒ Ø®ØµÙˆØµÛŒ",
+                "پیام‌های خصوصی",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = NovaBlue
@@ -1543,12 +2245,12 @@ fun DirectMessagesPage() {
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("ðŸ‘¤", fontSize = 25.sp)
+                    Icon(Icons.Default.Person, contentDescription = $null, tint = NovaBlue, modifier = Modifier.size(25.dp))
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(user, fontWeight = FontWeight.Bold)
                         Text(
-                            lastMessage?.text ?: "Ø´Ø±ÙˆØ¹ Ú¯ÙØªâ€ŒÙˆÚ¯Ùˆ",
+                            lastMessage?.text ?: "شروع گفت‌وگو",
                             color = Color.Gray,
                             fontSize = 12.sp,
                             maxLines = 1
@@ -1565,7 +2267,7 @@ fun DirectMessagesPage() {
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("â€º", color = NovaBlue, fontSize = 24.sp)
+                    Text("›", color = NovaBlue, fontSize = 24.sp)
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -1575,7 +2277,7 @@ fun DirectMessagesPage() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "â€¹",
+                    "‹",
                     modifier = Modifier.clickable {
                         selectedUser = null
                     }.padding(end = 16.dp),
@@ -1630,7 +2332,7 @@ fun DirectMessagesPage() {
                     textStyle = androidx.compose.ui.text.TextStyle(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Start
                     ),
-                    placeholder = { Text("Ù¾ÛŒØ§Ù…Øª Ø±Ùˆ Ø¨Ù†ÙˆÛŒØ³â€¦") },
+                    placeholder = { Text("پیامت رو بنویس…") },
                     maxLines = 3
                 )
 
@@ -1651,7 +2353,7 @@ fun DirectMessagesPage() {
                         }
                     }
                 ) {
-                    Text("Ø§Ø±Ø³Ø§Ù„")
+                    Text("ارسال")
                 }
             }
         }
@@ -1659,20 +2361,20 @@ fun DirectMessagesPage() {
     messageToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { messageToDelete = null },
-            title = { Text("Ø­Ø°Ù Ù¾ÛŒØ§Ù…") },
-            text = { Text("Ø¢ÛŒØ§ Ù…Ø·Ù…Ø¦Ù†ÛŒ Ù…ÛŒâ€ŒØ®ÙˆØ§Ù‡ÛŒ Ø§ÛŒÙ† Ù¾ÛŒØ§Ù… Ø±Ø§ Ø­Ø°Ù Ú©Ù†ÛŒØŸ") },
+            title = { Text("حذف پیام") },
+            text = { Text("آیا مطمئنی می‌خواهی این پیام را حذف کنی؟") },
             confirmButton = {
                 TextButton(onClick = {
                     messages.remove(target)
                     saveMessages()
                     messageToDelete = null
                 }) {
-                    Text("Ø­Ø°Ù", color = Color.Red)
+                    Text("حذف", color = Color.Red)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { messageToDelete = null }) {
-                    Text("Ù„ØºÙˆ")
+                    Text("لغو")
                 }
             }
         )
