@@ -1,6 +1,8 @@
 package com.novagram.app
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -235,7 +237,7 @@ fun ReelsPage() {
             .background(Color.Black)
             .pointerInput(reels.size) {
                 var dragDistance = 0f
-                androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                detectVerticalDragGestures(
                     onVerticalDrag = { _, amount ->
                         dragDistance += amount
                     },
@@ -312,7 +314,7 @@ fun ReelsPage() {
                         videoView.setOnPreparedListener { player ->
                             player.isLooping = true
                             player.setVolume(0f, 0f)
-                            start()
+                            videoView.start()
                         }
                     }
                 }
@@ -477,27 +479,6 @@ fun ReelsPage() {
                         fontSize = 14.sp
                     )
                 }
-            }
-        } else {
-            Column(
-                Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Default.PlayCircleOutline,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(72.dp)
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "\u0647\u0646\u0648\u0632 \u0631\u06cc\u0644\u0632\u06cc \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f",
-                    color = Color.White,
-                    fontSize = 16.sp
-                )
-            }
-        }
-
         if (showComments) {
             AlertDialog(
                 onDismissRequest = { showComments = false },
@@ -545,6 +526,29 @@ fun ReelsPage() {
                 }
             )
         }
+
+            }
+        } else {
+            Column(
+                Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    Icons.Default.PlayCircleOutline,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(72.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "\u0647\u0646\u0648\u0632 \u0631\u06cc\u0644\u0632\u06cc \u0648\u062c\u0648\u062f \u0646\u062f\u0627\u0631\u062f",
+                    color = Color.White,
+                    fontSize = 16.sp
+                )
+            }
+        }
+
+
 
         Button(
             onClick = {
@@ -824,517 +828,6 @@ fun UserPostCard(post: NovaPost) {
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
         )
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            IconButton(onClick = {
-                isSaved = !isSaved
-                val paths = savedPrefs.getStringSet("saved_paths", emptySet())?.toMutableSet()
-                    ?: mutableSetOf()
-                if (isSaved) paths.add(post.imagePath) else paths.remove(post.imagePath)
-                savedPrefs.edit().putStringSet("saved_paths", paths).apply()
-            }) {
-                Icon(
-                    if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    contentDescription = null,
-                    tint = if (isSaved) NovaBlue else Color.DarkGray
-                )
-            }
-        }
-
-        if (post.caption.isNotBlank()) {
-            Text(
-                post.caption,
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
-            )
-        }
-
-        if (comments.isNotEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
-            ) {
-                Text("نظرات", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                comments.forEach { comment ->
-                    Text(
-                        comment,
-                        Modifier.fillMaxWidth().padding(top = 6.dp),
-                        fontSize = 13.sp
-                    )
-                }
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = commentDraft,
-                onValueChange = { commentDraft = it },
-                textStyle = androidx.compose.ui.text.TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Start),
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("نظرت رو بنویس...") },
-                singleLine = true
-            )
-
-            IconButton(
-                enabled = commentDraft.isNotBlank(),
-                onClick = {
-                    val newComment = commentDraft.trim()
-                    if (newComment.isNotEmpty()) {
-                        comments.add(newComment)
-                        recordActivity(context, "برای پست @${post.username} دیدگاه گذاشتی")
-                        prefs.edit()
-                            .putStringSet(commentsKey, comments.toSet())
-                            .apply()
-                        commentDraft = ""
-                    }
-                }
-            ) {
-                Icon(Icons.Default.Send, contentDescription = "ارسال دیدگاه", tint = NovaBlue)
-            }
-        }
-    }
-}
-@Composable
-fun StoriesSection() {
-    val context = LocalContext.current
-    val prefs = remember {
-        context.getSharedPreferences("novagram_stories", 0)
-    }
-
-    var ownStoryPath by remember {
-        mutableStateOf(
-            prefs.getString("own_story_path", null)?.let { savedPath ->
-                val savedAt = prefs.getLong("own_story_time", 0L)
-                if (savedAt <= 0L || System.currentTimeMillis() - savedAt >= 86_400_000L) {
-                    java.io.File(savedPath).delete()
-                    prefs.edit()
-                        .remove("own_story_path")
-                        .remove("own_story_time")
-                        .apply()
-                    null
-                } else savedPath
-            }
-        )
-    }
-
-    var ownStoryTimestamp by remember {
-        mutableLongStateOf(prefs.getLong("own_story_time", 0L))
-    }
-
-    LaunchedEffect(ownStoryPath, ownStoryTimestamp) {
-        val pathToExpire = ownStoryPath
-        if (pathToExpire != null && ownStoryTimestamp > 0L) {
-            val remaining = 86_400_000L -
-                (System.currentTimeMillis() - ownStoryTimestamp)
-
-            if (remaining > 0L) kotlinx.coroutines.delay(remaining)
-
-            if (ownStoryPath == pathToExpire) {
-                java.io.File(pathToExpire).delete()
-                prefs.edit()
-                    .remove("own_story_path")
-                    .remove("own_story_time")
-                    .apply()
-                ownStoryPath = null
-                ownStoryTimestamp = 0L
-            }
-        }
-    }
-
-    val stories = listOf("داستان من", "sara", "armin", "niloofar", "reza", "maryam")
-    var selectedStory by remember { mutableIntStateOf(-1) }
-    var isStoryPaused by remember { mutableStateOf(false) }
-    var progressStory by remember { mutableIntStateOf(-1) }
-    val storyProgress = remember {
-        androidx.compose.animation.core.Animatable(0f)
-    }
-
-    LaunchedEffect(selectedStory, isStoryPaused) {
-        if (selectedStory >= 0 && !isStoryPaused) {
-            if (progressStory != selectedStory) {
-                storyProgress.snapTo(0f)
-                progressStory = selectedStory
-            }
-
-            val remainingDuration =
-                ((1f - storyProgress.value) * 5000).toInt().coerceAtLeast(1)
-
-            storyProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.tween(
-                    durationMillis = remainingDuration
-                )
-            )
-
-            if (selectedStory >= 0 && !isStoryPaused) {
-                if (selectedStory < stories.lastIndex) {
-                    selectedStory++
-                } else {
-                    selectedStory = -1
-                    progressStory = -1
-                }
-            }
-        }
-    }
-
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val directory = java.io.File(context.filesDir, "novagram_stories")
-                directory.mkdirs()
-
-                val file = java.io.File(
-                    directory,
-                    "story_${System.currentTimeMillis()}.img"
-                )
-
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    java.io.FileOutputStream(file).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-
-                if (file.exists() && file.length() > 0) {
-                    ownStoryPath = file.absolutePath
-                    ownStoryTimestamp = System.currentTimeMillis()
-
-                    prefs.edit()
-                        .putString("own_story_path", ownStoryPath)
-                        .putLong("own_story_time", ownStoryTimestamp)
-                        .apply()
-                }
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(
-                    context,
-                    "ذخیره داستان انجام نشد.",
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
-
-    Column(
-        Modifier.fillMaxWidth()
-            .background(Color.White)
-            .padding(vertical = 14.dp)
-    ) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            items(stories) { name ->
-                val isOwnStory = name == "داستان من"
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                        if (isOwnStory) {
-                            if (ownStoryPath != null) {
-                                selectedStory = 0
-                            } else {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            }
-                        } else {
-                            selectedStory = stories.indexOf(name)
-                        }
-                    }
-                ) {
-                    Box(
-                        Modifier.size(66.dp)
-                            .background(
-                                Brush.linearGradient(listOf(NovaBlue, NovaPurple)),
-                                CircleShape
-                            )
-                            .padding(3.dp)
-                            .background(Color.White, CircleShape)
-                            .padding(3.dp)
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isOwnStory && ownStoryPath != null) {
-                            AsyncImage(
-                                model = java.io.File(ownStoryPath!!),
-                                contentDescription = "عکس داستان من",
-                                modifier = Modifier.fillMaxSize()
-                                    .clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Text(
-                                if (isOwnStory) "+" else name.take(1).uppercase(),
-                                fontWeight = FontWeight.Bold,
-                                color = NovaBlue
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(6.dp))
-
-                    Text(
-                        name,
-                        fontSize = 11.sp
-                    )
-
-                    if (isOwnStory && ownStoryPath == null) {
-                        Text(
-                            "افزودن",
-                            color = NovaBlue,
-                            fontSize = 10.sp,
-                            modifier = Modifier.clickable {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    if (selectedStory >= 0) {
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = {
-                selectedStory = -1
-                progressStory = -1
-                isStoryPaused = false
-            },
-            properties = androidx.compose.ui.window.DialogProperties(
-                usePlatformDefaultWidth = false
-            )
-        ) {
-            Box(
-                Modifier.fillMaxSize()
-                    .background(Color(0xFF090914))
-            ) {
-                if (selectedStory == 0 && ownStoryPath != null) {
-                    AsyncImage(
-                        model = java.io.File(ownStoryPath!!),
-                        contentDescription = "داستان من",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Text(
-                        "داستان آزمایشی ${stories[selectedStory]}",
-                        modifier = Modifier.align(Alignment.Center),
-                        color = Color.White,
-                        fontSize = 22.sp
-                    )
-                }
-
-                Row(
-                    Modifier.fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    stories.forEachIndexed { index, _ ->
-                        Box(
-                            Modifier.weight(1f)
-                                .height(3.dp)
-                                .background(Color.DarkGray, RoundedCornerShape(8.dp))
-                        ) {
-                            val fraction = when {
-                                index < selectedStory -> 1f
-                                index == selectedStory -> storyProgress.value
-                                else -> 0f
-                            }
-
-                            Box(
-                                Modifier.fillMaxWidth(fraction)
-                                    .fillMaxHeight()
-                                    .background(Color.White, RoundedCornerShape(8.dp))
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    Modifier.fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                        .padding(top = 22.dp, start = 16.dp, end = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stories[selectedStory],
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = {
-                        selectedStory = -1
-                        progressStory = -1
-                        isStoryPaused = false
-                    }) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = "بستن",
-                            tint = Color.White
-                        )
-                    }
-                }
-
-                Box(
-                    Modifier.fillMaxSize()
-                        .padding(top = 65.dp)
-                        .pointerInput(selectedStory) {
-                            detectTapGestures(
-                                onPress = {
-                                    isStoryPaused = true
-                                    try {
-                                        tryAwaitRelease()
-                                    } finally {
-                                        isStoryPaused = false
-                                    }
-                                },
-                                onTap = { offset ->
-                                    if (offset.x < size.width / 2f) {
-                                        if (selectedStory > 0) {
-                                            selectedStory--
-                                        }
-                                    } else {
-                                        if (selectedStory < stories.lastIndex) {
-                                            selectedStory++
-                                        } else {
-                                            selectedStory = -1
-                                            progressStory = -1
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                )
-            }
-        }
-    }
-}
-fun PostCard(username: String) {
-    var liked by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf(false) }
-    var likes by remember { mutableIntStateOf(128) }
-
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).background(Color.White)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier.size(40.dp).background(NovaPurple, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(username.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(10.dp))
-            Text(username, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.MoreVert, contentDescription = "بیشتر")
-        }
-
-        Box(
-            Modifier.fillMaxWidth().height(270.dp).background(
-                Brush.linearGradient(
-                    listOf(Color(0xFFDFE8FF), Color(0xFFECE4FF), Color(0xFFF7E9F2))
-                )
-            ),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Image, null, tint = NovaPurple, modifier = Modifier.size(52.dp))
-                Text("NOVAGRAM", color = NovaPurple, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = {
-                liked = !liked
-                likes += if (liked) 1 else -1
-            }) {
-                Icon(
-                    if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    "پسندیدن", tint = if (liked) Color.Red else Color.DarkGray
-                )
-            }
-            IconButton(onClick = {}) {
-                Icon(Icons.Default.ChatBubbleOutline, "نظر")
-            }
-            IconButton(onClick = {}) {
-                Icon(Icons.Default.Send, "اشتراک‌گذاری")
-            }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { saved = !saved }) {
-                Icon(
-                    if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    "ذخیره", tint = if (saved) NovaBlue else Color.DarkGray
-                )
-            }
-        }
-        Text("$likes پسند", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Text("یک روز زیبا با نواگرام!", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
-    }
-}
-
-@Composable
-fun SearchPage() {
-    val context = LocalContext.current
-    val prefs = remember {
-        context.getSharedPreferences("novagram_follows", 0)
-    }
-    val following = remember {
-        mutableStateListOf<String>().apply {
-            addAll(prefs.getStringSet("following_usernames", emptySet<String>()) ?: emptySet<String>())
-        }
-    }
-    var query by remember { mutableStateOf("") }
-
-    val allUsers = listOf(
-        "pouya_creator" to "پویا",
-        "novagram_official" to "NOVAGRAM",
-        "sara" to "سارا",
-        "armin" to "آرمین",
-        "niloofar" to "نیلوفر",
-        "reza" to "رضا",
-        "maryam" to "مریم",
-        "daily_world" to "دنیای روزانه",
-        "travel_life" to "زندگی و سفر",
-        "art_zone" to "دنیای هنر"
-    )
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            IconButton(onClick = {
-                isSaved = !isSaved
-                val paths = savedPrefs.getStringSet("saved_paths", emptySet())?.toMutableSet()
-                    ?: mutableSetOf()
-                if (isSaved) paths.add(post.imagePath) else paths.remove(post.imagePath)
-                savedPrefs.edit().putStringSet("saved_paths", paths).apply()
-            }) {
-                Icon(
-                    if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    contentDescription = null,
-                    tint = if (isSaved) NovaBlue else Color.DarkGray
-                )
-            }
-        }
 
     val visibleUsers = if (query.isBlank()) {
         allUsers
@@ -2245,7 +1738,7 @@ fun DirectMessagesPage() {
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Person, contentDescription = $null, tint = NovaBlue, modifier = Modifier.size(25.dp))
+                    Icon(Icons.Default.Person, contentDescription = null, tint = NovaBlue, modifier = Modifier.size(25.dp))
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(user, fontWeight = FontWeight.Bold)
