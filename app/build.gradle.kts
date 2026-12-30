@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -40,6 +40,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.navigation:navigation-compose:2.9.5")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("io.appwrite:sdk-for-android:31.0.1")
 }
-
 
