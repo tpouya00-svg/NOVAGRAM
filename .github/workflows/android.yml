@@ -27,8 +27,15 @@ jobs:
       - name: Build APK
         run: gradle :app:assembleDebug
 
+      - name: Rename APK
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/NOVAGRAM.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NOVAGRAM-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: NOVAGRAM-APK
+          path: release/NOVAGRAM.apk
+          if-no-files-found: error
+          retention-days: 30
